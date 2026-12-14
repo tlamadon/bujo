@@ -1,6 +1,15 @@
 import { useEffect, useRef } from 'react'
 import { Close } from './Icons'
 
+/** On the catch-up screen, where each key decides the task in focus */
+const CATCH_UP: [keys: string[], what: string][] = [
+  [['J', 'K'], 'Next / previous task'],
+  [['T', 'M'], 'Today / tomorrow'],
+  [['W', 'N'], 'This week / next week, no day yet'],
+  [['S'], 'Someday'],
+  [['D', 'X'], 'Done / drop'],
+]
+
 const SHORTCUTS: [keys: string[], what: string][] = [
   [['1', '2', '3', '4', '5'], 'Daily, Weekly, Monthly, Future, Tags'],
   [['←', '→'], 'Previous / next day, week or month'],
@@ -37,18 +46,28 @@ export default function ShortcutsHelp({ onClose }: { onClose: () => void }) {
             <Close />
           </button>
         </header>
-        <dl className="shortcuts">
-          {SHORTCUTS.map(([keys, what]) => (
-            <div key={what}>
-              <dt>
-                {keys.map((k) => (
-                  <kbd key={k}>{k}</kbd>
-                ))}
-              </dt>
-              <dd>{what}</dd>
-            </div>
-          ))}
-        </dl>
+        {(
+          [
+            ['', SHORTCUTS],
+            ['Catching up', CATCH_UP],
+          ] as const
+        ).map(([title, list]) => (
+          <div key={title}>
+            {title && <h3 className="shortcuts-title">{title}</h3>}
+            <dl className="shortcuts">
+              {list.map(([keys, what]) => (
+                <div key={what}>
+                  <dt>
+                    {keys.map((k) => (
+                      <kbd key={k}>{k}</kbd>
+                    ))}
+                  </dt>
+                  <dd>{what}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
         <p className="task-detail-meta">BuJo v{__APP_VERSION__}</p>
       </div>
     </dialog>

@@ -1,14 +1,12 @@
 import { addDays, addEntry, stripTags, type BujoEntry } from './db'
 import Composer from './Composer'
 import EditableEntry from './EditableEntry'
-import { migrateWithUndo } from './entryActions'
 import { formatDateCompact, formatDayLong } from './format'
 import { useEntriesForDate, useOverdueCount } from './hooks'
 import PeriodHeader from './PeriodHeader'
 import { relativeDayLabel } from './relativeLabel'
-import { dayRoute, navigate, routeForDate } from './router'
+import { dayRoute, navigate, routeForDate, routeHash } from './router'
 import { compareDisplayEntries, displayEntryKey, entryClass } from './statusMeta'
-import { showError } from './toast'
 import { useStableList } from './useStableList'
 
 interface Props {
@@ -43,15 +41,15 @@ export default function DailyLog({ date, today, onOpenDetail, onTagClick }: Prop
         onPick={(day) => goTo(day)}
       />
 
-      {/* Migration: only where it applies, and only when there is something to move */}
+      {/* Left behind: only where it applies, and only when there is something to decide */}
       {date === today && overdue > 0 && (
         <div className="migrate-banner">
           <span>
             {overdue} open {overdue === 1 ? 'task' : 'tasks'} left behind
           </span>
-          <button type="button" onClick={() => migrateWithUndo(today).catch(showError)} title="From earlier days to today; from earlier weeks and months to the current one">
-            Carry forward
-          </button>
+          <a href={routeHash({ view: 'catchup' })} title="Decide each one: when to do it, or that it is done or dropped">
+            Catch up
+          </a>
         </div>
       )}
 

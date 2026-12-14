@@ -5,6 +5,7 @@
 //   #/daily/2026-11-22   a given day
 //   #/weekly/2026-W47    #/monthly/2026-11
 //   #/future             #/tags            #/tags/work
+//   #/catchup            open tasks left behind, to decide one by one
 //
 // A hash needs nothing from the server and survives the service worker's
 // "every navigation is index.html" rule.
@@ -21,6 +22,7 @@ import {
   monthKey,
 } from '@bujo/core'
 
+/** The views in the navigation */
 export type View = 'daily' | 'weekly' | 'monthly' | 'future' | 'tags'
 
 export const VIEWS: View[] = ['daily', 'weekly', 'monthly', 'future', 'tags']
@@ -32,6 +34,8 @@ export type Route =
   | { view: 'monthly'; month: string | null }
   | { view: 'future' }
   | { view: 'tags'; tag: string | null }
+  /** Not in the navigation: reached from the count of tasks left behind */
+  | { view: 'catchup' }
 
 export function defaultRoute(view: View): Route {
   switch (view) {
@@ -56,6 +60,7 @@ export function parseRoute(hash: string): Route {
     case 'monthly':
       return { view, month: arg && isMonthKey(arg) ? arg : null }
     case 'future':
+    case 'catchup':
       return { view }
     case 'tags': {
       let tag: string | null = null
@@ -81,6 +86,8 @@ export function routeHash(route: Route): string {
       return route.month ? `#/monthly/${route.month}` : '#/monthly'
     case 'future':
       return '#/future'
+    case 'catchup':
+      return '#/catchup'
     case 'tags':
       return route.tag ? `#/tags/${encodeURIComponent(route.tag)}` : '#/tags'
   }

@@ -1,6 +1,7 @@
 import {
   completeEntry,
   deleteEntry,
+  dropEntry,
   getChildren,
   getOverdueTasks,
   isClosed,
@@ -24,6 +25,16 @@ export async function toggleEntryDone(entry: BujoEntry): Promise<void> {
   } catch (err) {
     showError(err)
   }
+}
+
+/** Mark done, or drop, with a way back: for deciding tasks one after another, where a slip is easy. */
+export async function closeWithUndo(entry: BujoEntry, outcome: 'completed' | 'dropped'): Promise<void> {
+  const snapshot = await takeSnapshot([entry])
+  await (outcome === 'completed' ? completeEntry(entry) : dropEntry(entry))
+  showToast(outcome === 'completed' ? 'Marked done' : 'Dropped', {
+    label: 'Undo',
+    run: () => restoreSnapshot(snapshot),
+  })
 }
 
 export async function deleteWithUndo(entry: BujoEntry): Promise<void> {

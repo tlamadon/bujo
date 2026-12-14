@@ -90,6 +90,15 @@ export const TagIcon = () => (
   </Icon>
 )
 
+/** Catch up: what was left behind, brought back round */
+export const CatchUpIcon = () => (
+  <Icon size={16}>
+    <path d="M4 10a6 6 0 1 0 2-4.5" />
+    <path d="M3.5 3.5v3.5H7" />
+    <path d="M10 6.5V10l2.5 1.5" />
+  </Icon>
+)
+
 /** An epic: a task with subtasks */
 export const Bolt = () => (
   <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" focusable="false">

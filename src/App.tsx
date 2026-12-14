@@ -5,15 +5,16 @@ import DailyLog from './DailyLog'
 import WeeklyLog from './WeeklyLog'
 import MonthlyLog from './MonthlyLog'
 import TagView from './TagView'
+import CatchUp from './CatchUp'
 import FutureLog from './FutureLog'
 import TaskDetail from './TaskDetail'
 import ShortcutsHelp from './ShortcutsHelp'
 import SyncIndicator from './SyncIndicator'
 import Toaster from './Toaster'
-import { DayIcon, FutureIcon, MonthIcon, TagIcon, WeekIcon } from './Icons'
+import { CatchUpIcon, DayIcon, FutureIcon, MonthIcon, TagIcon, WeekIcon } from './Icons'
 import { FamiliesContext } from './families'
 import { useAllEntries, useTags } from './hooks'
-import { familyIndex, isoWeekKey, monthKey, upgradeStoredEntries, type BujoEntry } from './db'
+import { carryForwardDate, familyIndex, isoWeekKey, monthKey, upgradeStoredEntries, type BujoEntry } from './db'
 import {
   defaultRoute,
   navigate,
@@ -22,6 +23,7 @@ import {
   shiftRoute,
   useRoute,
   VIEWS,
+  type Route,
   type View,
 } from './router'
 import { TagColorsContext } from './tagColors'
@@ -60,6 +62,13 @@ export default function App() {
   const allEntries = useAllEntries()
   const families = useMemo(() => familyIndex(allEntries ?? []), [allEntries])
 
+  // Open tasks left behind on earlier days, weeks and months: shown as a
+  // count in the bar, from any view, leading to the catch-up screen.
+  const leftBehind = useMemo(
+    () => (allEntries ?? []).filter((e) => e.status === 'task' && carryForwardDate(e.date, today) !== null).length,
+    [allEntries, today],
+  )
+
   // Entries from before goals became ordinary tasks are read as tasks either
   // way; this stores them so. It finds nothing to do on every later start.
   useEffect(() => {
@@ -70,7 +79,7 @@ export default function App() {
 
   // Each view remembers where it was, so switching tabs and back does not
   // lose the day (or week, or tag) being looked at.
-  const lastHash = useRef<Partial<Record<View, string>>>({})
+  const lastHash = useRef<Partial<Record<Route['view'], string>>>({})
   useEffect(() => {
     lastHash.current[route.view] = routeHash(route)
   }, [route])
@@ -139,6 +148,11 @@ export default function App() {
       const viewIndex = Number(e.key) - 1
       if (VIEWS[viewIndex]) {
         goToView(VIEWS[viewIndex])
+      } else if (e.key === '?') {
+        setShowHelp(true)
+      } else if (route.view === 'catchup') {
+        // That screen has its own keys (T is "today" there, but for the task)
+        return
       } else if (e.key === 'ArrowLeft') {
         shift(-1)
       } else if (e.key === 'ArrowRight') {
@@ -147,8 +161,6 @@ export default function App() {
         navigate(defaultRoute(route.view), { replace: true })
       } else if (e.key === 'n' || e.key === 'N') {
         document.querySelector<HTMLInputElement>('[data-composer]')?.focus()
-      } else if (e.key === '?') {
-        setShowHelp(true)
       } else {
         return
       }
@@ -216,6 +228,9 @@ export default function App() {
     case 'tags':
       content = <TagView tag={route.tag} onOpenDetail={openDetail} onTagClick={navigateToTag} />
       break
+    case 'catchup':
+      content = <CatchUp today={today} onOpenDetail={openDetail} onTagClick={navigateToTag} />
+      break
   }
 
   return (
@@ -248,6 +263,18 @@ export default function App() {
             </nav>
 
             <div className="app-bar-end">
+              {leftBehind > 0 && (
+                <a
+                  className="catchup-pill"
+                  href={routeHash({ view: 'catchup' })}
+                  aria-current={route.view === 'catchup' ? 'page' : undefined}
+                  aria-label={`Catch up: ${leftBehind} open ${leftBehind === 1 ? 'task' : 'tasks'} left behind`}
+                  title={`${leftBehind} open ${leftBehind === 1 ? 'task' : 'tasks'} left behind — catch up`}
+                >
+                  <CatchUpIcon />
+                  {leftBehind}
+                </a>
+              )}
               <SyncIndicator />
               <button
                 type="button"

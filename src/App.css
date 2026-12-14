@@ -455,10 +455,13 @@
   font-size: 0.9rem;
 }
 
-.migrate-banner button {
+.migrate-banner a {
   flex: none;
+  display: inline-flex;
+  align-items: center;
   min-height: 2.5rem;
   padding: 0 0.9rem;
+  text-decoration: none;
   background: var(--accent-strong);
   color: var(--on-accent);
   border: none;
@@ -467,8 +470,167 @@
   font-weight: 600;
 }
 
-.migrate-banner button:hover {
+.migrate-banner a:hover {
   filter: brightness(1.15);
+}
+
+/* ─── Catch up ──────────────────────────────────────── */
+/* In the app bar: how many open tasks were left behind */
+.catchup-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.25rem;
+  padding: 0 0.65rem;
+  border: 1px solid var(--priority);
+  border-radius: 999px;
+  color: var(--priority);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.catchup-pill:hover,
+.catchup-pill[aria-current='page'] {
+  background: var(--surface-2);
+}
+
+.catchup-list {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.catchup-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  /* Room above when scrolled to under the app bar */
+  scroll-margin: 4.5rem 0 1rem;
+}
+
+.catchup-row.focused {
+  border-color: var(--accent);
+  background: var(--today-bg);
+}
+
+.catchup-task {
+  display: flex;
+  align-items: flex-start;
+  padding-right: 0.6rem;
+}
+
+.catchup-task-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.65rem 0.25rem 0.65rem 0.85rem;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.catchup-text {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.catchup-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.catchup-stale {
+  color: var(--priority);
+  font-weight: 700;
+}
+
+.catchup-parent {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.catchup-parent svg {
+  color: var(--priority);
+}
+
+.catchup-tags {
+  padding: 0 0.85rem 0.5rem;
+}
+
+.catchup-tags .tag-pills {
+  margin-left: 0;
+}
+
+.catchup-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.6rem 0.85rem 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.catchup-group .field-label {
+  margin-bottom: 0.3rem;
+}
+
+.catchup-choices .choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.catchup-choices .choice:hover {
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+
+/* Key hints are for keyboards */
+.catchup-choices kbd {
+  display: none;
+}
+
+.catchup-choices .choice-done {
+  border-color: var(--success);
+}
+
+.catchup-choices .choice-drop {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.catchup-date {
+  height: 2.5rem;
+  padding: 0 0.5rem;
+  font-size: 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+
+.catchup-all {
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.shortcuts-title {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
 }
 
 /* ─── Entry rows ────────────────────────────────────── */
@@ -1522,8 +1684,9 @@ kbd {
   }
 
   .date-jump-btn,
-  .migrate-banner button,
-  .sync-status-btn {
+  .migrate-banner a,
+  .sync-status-btn,
+  .catchup-pill {
     min-height: var(--tap);
   }
 }
@@ -1532,6 +1695,10 @@ kbd {
 @media (hover: hover) and (pointer: fine) {
   .help-btn {
     display: block;
+  }
+
+  .catchup-choices kbd {
+    display: inline-block;
   }
 
   .signifier,
