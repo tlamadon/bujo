@@ -20,7 +20,10 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new version is fetched in the background and then waits: the app
+      // says one is ready and switches when asked (src/appUpdate.ts), rather
+      // than reloading under the user's hands.
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'BuJo – Bullet Journal',
@@ -39,6 +42,10 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Take charge of the page that installed the service worker, from
+        // its first load. Otherwise that page is nobody's, and a new version
+        // arriving while it is open would switch in unannounced.
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
       },
     }),

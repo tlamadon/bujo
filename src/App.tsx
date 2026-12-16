@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useRegisterSW } from 'virtual:pwa-register/react'
-// registerType is 'autoUpdate' — SW auto-updates and reloads on new deploy
+import About from './About'
+import { useAppUpdate } from './appUpdate'
 import DailyLog from './DailyLog'
 import WeeklyLog from './WeeklyLog'
 import MonthlyLog from './MonthlyLog'
@@ -59,7 +59,10 @@ export default function App() {
   const today = useToday()
   const [detailEntry, setDetailEntry] = useState<BujoEntry | null>(null)
   const [showHelp, setShowHelp] = useState(false)
-  useRegisterSW()
+  const [showAbout, setShowAbout] = useState(false)
+  const update = useAppUpdate()
+  // "Later" puts the notice away until the app is next opened
+  const [updateSnoozed, setUpdateSnoozed] = useState(false)
 
   const tags = useTags()
   const tagColors = useMemo(() => new Map((tags ?? []).map((t) => [t.name, t.color])), [tags])
@@ -258,9 +261,20 @@ export default function App() {
       <FamiliesContext.Provider value={families}>
         <div className="app" data-view={route.view}>
           <header className="app-bar">
-            <a className="app-title" href={routeHash(defaultRoute('daily'))} title="Today">
-              BuJo <span className="app-version">v{__APP_VERSION__}</span>
-            </a>
+            <div className="app-brand">
+              <a className="app-title" href={routeHash(defaultRoute('daily'))} title="Today">
+                BuJo
+              </a>
+              <button
+                type="button"
+                className={`app-version ${update.available ? 'has-update' : ''}`}
+                onClick={() => setShowAbout(true)}
+                aria-label={`Version ${__APP_VERSION__}${update.available ? ', update available' : ''}. About and updates`}
+                title={update.available ? 'A new version is ready' : 'About and updates'}
+              >
+                v{__APP_VERSION__}
+              </button>
+            </div>
 
             <nav className="view-nav" aria-label="Views">
               {VIEWS.map((view, i) => (
@@ -322,6 +336,17 @@ export default function App() {
             onTouchStart={onTouchStart}
             onTouchEnd={onTouchEnd}
           >
+            {update.available && !updateSnoozed && (
+              <div className="update-banner" role="status">
+                <span>A new version of BuJo is ready.</span>
+                <button type="button" className="update-banner-apply" onClick={update.apply} disabled={update.applying}>
+                  {update.applying ? 'Updating…' : 'Update'}
+                </button>
+                <button type="button" className="update-banner-later" onClick={() => setUpdateSnoozed(true)}>
+                  Later
+                </button>
+              </div>
+            )}
             {content}
           </main>
 
@@ -337,6 +362,7 @@ export default function App() {
             />
           )}
           {showHelp && <ShortcutsHelp onClose={() => setShowHelp(false)} />}
+          {showAbout && <About update={update} onClose={() => setShowAbout(false)} />}
         </div>
       </FamiliesContext.Provider>
     </TagColorsContext.Provider>

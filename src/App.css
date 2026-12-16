@@ -34,13 +34,102 @@
   border-radius: 4px;
 }
 
+.app-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.1rem;
+  white-space: nowrap;
+}
+
+/* The version, which is also the way to "about and updates" */
 .app-version {
+  position: relative;
+  min-height: 2.25rem;
+  padding: 0 0.4rem;
+  background: none;
+  border: none;
+  border-radius: 6px;
   font-family: ui-monospace, monospace;
   font-size: 0.7rem;
-  font-weight: 400;
-  letter-spacing: 0;
   color: var(--text-faint);
-  margin-left: 0.15rem;
+}
+
+.app-version:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* A new version is ready: a dot, so it is seen even with the notice put away */
+.app-version.has-update {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.app-version.has-update::after {
+  content: '';
+  position: absolute;
+  top: 0.35rem;
+  right: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* ─── A new version is ready ────────────────────────── */
+.update-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0.35rem 0.4rem 0.35rem 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.update-banner span {
+  flex: 1;
+  min-width: 0;
+}
+
+.update-banner button {
+  flex: none;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.update-banner-apply {
+  background: var(--accent-strong);
+  border: none;
+  color: var(--on-accent);
+}
+
+.update-banner-apply:hover {
+  filter: brightness(1.15);
+}
+
+.update-banner-later {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+}
+
+.update-banner-later:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.about-status {
+  margin: 0.5rem 0 0.75rem;
+}
+
+.about-hint {
+  margin: 0 0 1rem;
 }
 
 .app-bar-end {
@@ -1724,6 +1813,7 @@ kbd {
   }
 
   .date-jump-btn,
+  .update-banner button,
   .migrate-banner a,
   .sync-status-btn,
   .catchup-pill {

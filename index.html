@@ -17,6 +17,11 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   </head>
   <body>
+    <!-- For an iPhone or iPad that keeps the app on its home screen: a band at
+         the very top edge, there from the first frame, which stops the system
+         blurring the top of the page (see .ios-top-edge in index.css). It
+         shows nothing, and is nowhere else. -->
+    <div class="ios-top-edge" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
