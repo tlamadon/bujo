@@ -38,6 +38,12 @@ const VIEW_META: Record<View, { label: string; icon: ReactNode }> = {
   tags: { label: 'Tags', icon: <TagIcon /> },
 }
 
+/** What a tab's badge counts, in words: "3 open tasks today" */
+function pendingLabel(view: View, count: number): string {
+  const where = view === 'daily' ? 'today' : view === 'weekly' ? 'for this week' : 'for this month'
+  return `${count} open ${count === 1 ? 'task' : 'tasks'} ${where}`
+}
+
 /** A swipe has to be this long, quick, and mostly horizontal to turn the page */
 const SWIPE_MIN_PX = 70
 const SWIPE_MAX_MS = 600
@@ -68,6 +74,20 @@ export default function App() {
     () => (allEntries ?? []).filter((e) => e.status === 'task' && carryForwardDate(e.date, today) !== null).length,
     [allEntries, today],
   )
+
+  // What is still to do, shown as a badge on each tab. Each open task counts
+  // once, where it is dated: on today, in this week as a whole, or in this
+  // month as a whole. A task on Wednesday is Wednesday's, not also the
+  // week's and the month's — three overlapping totals would say very little.
+  const pending = useMemo(() => {
+    const dates: Partial<Record<View, string>> = {
+      daily: today,
+      weekly: isoWeekKey(today),
+      monthly: monthKey(today),
+    }
+    const open = (allEntries ?? []).filter((e) => e.status === 'task')
+    return (view: View) => (dates[view] ? open.filter((e) => e.date === dates[view]).length : 0)
+  }, [allEntries, today])
 
   // Entries from before goals became ordinary tasks are read as tasks either
   // way; this stores them so. It finds nothing to do on every later start.
@@ -248,7 +268,7 @@ export default function App() {
                   key={view}
                   href={routeHash(defaultRoute(view))}
                   aria-current={route.view === view ? 'page' : undefined}
-                  title={`${VIEW_META[view].label} (${i + 1})`}
+                  title={`${VIEW_META[view].label}${pending(view) > 0 ? ` · ${pendingLabel(view, pending(view))}` : ''} (${i + 1})`}
                   onClick={(e) => {
                     // Leave "open in new tab" and friends to the browser
                     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
@@ -256,8 +276,17 @@ export default function App() {
                     goToView(view)
                   }}
                 >
-                  {VIEW_META[view].icon}
+                  <span className="view-nav-icon">
+                    {VIEW_META[view].icon}
+                    {pending(view) > 0 && (
+                      <span className="view-nav-badge" aria-hidden="true">
+                        {pending(view) > 99 ? '99+' : pending(view)}
+                      </span>
+                    )}
+                  </span>
                   <span>{VIEW_META[view].label}</span>
+                  {/* The badge is decoration; this says the same in words */}
+                  {pending(view) > 0 && <span className="visually-hidden">, {pendingLabel(view, pending(view))}</span>}
                 </a>
               ))}
             </nav>

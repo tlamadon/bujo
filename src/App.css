@@ -127,6 +127,46 @@
   outline-offset: -3px;
 }
 
+/* How much is still to do there: a small number at the corner of the icon.
+   Kept quiet — three of these are always on screen, and none is an alert. */
+.view-nav-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.view-nav-badge {
+  position: absolute;
+  top: -0.4rem;
+  left: calc(100% - 0.45rem);
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding: 0 0.25rem;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 0.62rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.view-nav a[aria-current='page'] .view-nav-badge {
+  border-color: currentColor;
+}
+
+/* Read by screen readers, not shown */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ─── Sync indicator ───────────────────────────────── */
 .sync-indicator {
   display: flex;
@@ -1774,6 +1814,11 @@ kbd {
   .view-nav a:hover {
     background: var(--surface-2);
     color: var(--text);
+  }
+
+  /* Beside a label rather than above it: make room for the badge */
+  .view-nav-icon:has(.view-nav-badge) {
+    margin-right: 0.45rem;
   }
 
   .view-nav a[aria-current='page'] {
