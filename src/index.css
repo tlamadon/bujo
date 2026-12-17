@@ -22,6 +22,7 @@
   --danger: #ef8a8a;
   --danger-bg: rgba(239, 138, 138, 0.12);
   --priority: #e5a13a;
+  --priority-bg: rgba(229, 161, 58, 0.16);
   --today-bg: rgba(91, 143, 214, 0.12);
   --focus: #9dc0f5;
   --toast-bg: #ececf4;
@@ -60,6 +61,7 @@
     --danger: #b3312f;
     --danger-bg: rgba(179, 49, 47, 0.08);
     --priority: #8a5200;
+    --priority-bg: rgba(168, 100, 0, 0.14);
     --today-bg: rgba(47, 98, 173, 0.1);
     --focus: #2f62ad;
     --toast-bg: #23233a;

@@ -125,11 +125,7 @@ export default function EditableEntry({ entry, meta, hideTag, onOpenDetail, onTa
               }
             }}
           >
-            {entry.priority && (
-              <span className="priority-marker" title="Priority">
-                *
-              </span>
-            )}
+            {entry.priority && <span className="visually-hidden">Priority: </span>}
             {entry.status === 'event' && entry.time && <span className="entry-time">{entry.time}</span>}
             {text}
           </span>

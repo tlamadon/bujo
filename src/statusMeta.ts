@@ -1,4 +1,4 @@
-import type { BujoEntry, BujoStatus, DisplayEntry } from './db'
+import { isClosed, type BujoEntry, type BujoStatus, type DisplayEntry } from './db'
 
 export const STATUS_ICONS: Record<BujoStatus, string> = {
   task: '•',
@@ -51,4 +51,10 @@ export function entryClass(entry: BujoEntry): string {
   const classes = [`status-${entry.status}`]
   if (entry.priority) classes.push('is-priority')
   return classes.join(' ')
+}
+
+/** How many completed or dropped entries of `all` are not among those `shown`. */
+export function hiddenClosedCount(all: BujoEntry[] | undefined, shown: BujoEntry[] | undefined): number {
+  const closed = (list: BujoEntry[] | undefined) => (list ?? []).filter(isClosed).length
+  return Math.max(0, closed(all) - closed(shown))
 }

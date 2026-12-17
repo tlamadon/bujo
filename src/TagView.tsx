@@ -1,12 +1,13 @@
-import { useContext, useState } from 'react'
-import { addEntry, setTagColor, UNSCHEDULED, type BujoEntry } from './db'
+import { useContext, useMemo, useState } from 'react'
+import { addEntry, isClosed, setTagColor, UNSCHEDULED, type BujoEntry } from './db'
+import ClosedToggle from './ClosedToggle'
 import Composer from './Composer'
 import EditableEntry from './EditableEntry'
 import { formatDateCompact } from './format'
-import { useEntriesForTag, useTags } from './hooks'
+import { useAllEntries, useEntriesForTag, useTags } from './hooks'
 import { ChevronLeft } from './Icons'
 import { navigate, routeHash } from './router'
-import { entryClass } from './statusMeta'
+import { entryClass, hiddenClosedCount } from './statusMeta'
 import { FALLBACK_TAG_COLOR, TagColorsContext, readableTextColor } from './tagColors'
 import { showError } from './toast'
 import { useStableList } from './useStableList'
@@ -19,6 +20,7 @@ const COLOR_PALETTE = [
 
 const entryId = (entry: BujoEntry) => entry._id
 const newestFirst = (a: BujoEntry, b: BujoEntry) => b.createdAt - a.createdAt
+const notClosed = (entry: BujoEntry) => !isClosed(entry)
 
 interface TagDetailProps {
   tagName: string
@@ -28,11 +30,18 @@ interface TagDetailProps {
 
 function TagDetail({ tagName, onOpenDetail, onTagClick }: TagDetailProps) {
   const color = useContext(TagColorsContext).get(tagName) ?? FALLBACK_TAG_COLOR
-  const entries = useStableList(useEntriesForTag(tagName), {
+  // What is completed or dropped is left out unless asked for. Something
+  // ticked off while the list is on screen stays where it is until then.
+  const [showClosed, setShowClosed] = useState(false)
+  const allEntries = useEntriesForTag(tagName)
+  const entries = useStableList(allEntries, {
     id: entryId,
     compare: newestFirst,
-    resetKey: tagName,
+    include: showClosed ? undefined : notClosed,
+    resetKey: `${tagName}:${showClosed}`,
   })
+  const hidden = hiddenClosedCount(allEntries, entries)
+  const open = (allEntries ?? []).filter((e) => e.status === 'task').length
   const [showColorPicker, setShowColorPicker] = useState(false)
 
   const pickColor = async (next: string) => {
@@ -66,7 +75,7 @@ function TagDetail({ tagName, onOpenDetail, onTagClick }: TagDetailProps) {
           #{tagName}
         </h2>
         <span className="tag-entry-count">
-          {entries === undefined ? '' : `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`}
+          {allEntries === undefined ? '' : `${open} open`}
         </span>
         <button
           type="button"
@@ -100,7 +109,7 @@ function TagDetail({ tagName, onOpenDetail, onTagClick }: TagDetailProps) {
       {entries === undefined ? (
         <p className="loading">Loading…</p>
       ) : entries.length === 0 ? (
-        <p className="empty">No entries with this tag.</p>
+        <p className="empty">{hidden > 0 ? 'Nothing open with this tag.' : 'No entries with this tag.'}</p>
       ) : (
         <ul className="entry-list">
           {entries.map((entry) => (
@@ -117,6 +126,8 @@ function TagDetail({ tagName, onOpenDetail, onTagClick }: TagDetailProps) {
         </ul>
       )}
 
+      <ClosedToggle hidden={hidden} showing={showClosed} onToggle={() => setShowClosed(!showClosed)} />
+
       <Composer placeholder={`New task in #${tagName}…`} onAdd={(_status, body) => handleAdd(body)} />
     </div>
   )
@@ -131,6 +142,17 @@ interface Props {
 
 export default function TagView({ tag, onOpenDetail, onTagClick }: Props) {
   const tags = useTags()
+
+  // Open tasks per tag, for the list of collections
+  const allEntries = useAllEntries()
+  const openByTag = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const entry of allEntries ?? []) {
+      if (entry.status !== 'task') continue
+      for (const name of entry.tags ?? []) counts.set(name, (counts.get(name) ?? 0) + 1)
+    }
+    return counts
+  }, [allEntries])
 
   if (tag) {
     // Keyed by tag, so moving from one tag to another starts clean
@@ -149,12 +171,21 @@ export default function TagView({ tag, onOpenDetail, onTagClick }: Props) {
         <p className="empty">No tags yet. Add #tags to your entries to create collections.</p>
       ) : (
         <div className="tag-grid">
-          {tags.map((t) => (
-            <a key={t.name} className="tag-card" href={routeHash({ view: 'tags', tag: t.name })}>
-              <span className="tag-card-color" style={{ background: t.color }} />
-              <span className="tag-card-name">#{t.name}</span>
-            </a>
-          ))}
+          {tags.map((t) => {
+            const open = openByTag.get(t.name) ?? 0
+            return (
+              <a key={t.name} className="tag-card" href={routeHash({ view: 'tags', tag: t.name })}>
+                <span className="tag-card-color" style={{ background: t.color }} />
+                <span className="tag-card-name">#{t.name}</span>
+                {open > 0 && (
+                  <span className="tag-card-count" title={`${open} open ${open === 1 ? 'task' : 'tasks'}`}>
+                    {open}
+                    <span className="visually-hidden"> open {open === 1 ? 'task' : 'tasks'}</span>
+                  </span>
+                )}
+              </a>
+            )
+          })}
         </div>
       )}
     </div>

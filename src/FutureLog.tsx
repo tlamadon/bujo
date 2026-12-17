@@ -1,14 +1,16 @@
-import { useMemo } from 'react'
-import { addEntry, UNSCHEDULED, type BujoEntry } from './db'
+import { useMemo, useState } from 'react'
+import { addEntry, isClosed, UNSCHEDULED, type BujoEntry } from './db'
+import ClosedToggle from './ClosedToggle'
 import Composer from './Composer'
 import EditableEntry from './EditableEntry'
 import { formatMonth } from './format'
 import { useMonthScheduledEntries, useUnscheduledEntries } from './hooks'
-import { compareEntries, entryClass } from './statusMeta'
+import { compareEntries, entryClass, hiddenClosedCount } from './statusMeta'
 import { useStableList } from './useStableList'
 
 const entryId = (entry: BujoEntry) => entry._id
 const compareByMonth = (a: BujoEntry, b: BujoEntry) => a.date.localeCompare(b.date) || compareEntries(a, b)
+const notClosed = (entry: BujoEntry) => !isClosed(entry)
 
 interface Props {
   onOpenDetail?: (entry: BujoEntry) => void
@@ -16,18 +18,28 @@ interface Props {
 }
 
 export default function FutureLog({ onOpenDetail, onTagClick }: Props) {
-  const entries = useStableList(useUnscheduledEntries(), {
+  // What is completed or dropped is left out unless asked for. Something
+  // ticked off while the list is on screen stays where it is until then.
+  const [showClosed, setShowClosed] = useState(false)
+  const include = showClosed ? undefined : notClosed
+
+  const allUnscheduled = useUnscheduledEntries()
+  const entries = useStableList(allUnscheduled, {
     id: entryId,
     compare: compareEntries,
-    resetKey: 'unscheduled',
+    include,
+    resetKey: `unscheduled:${showClosed}`,
   })
 
   // Entries scheduled for a month rather than a day, grouped by month
-  const monthEntries = useStableList(useMonthScheduledEntries(), {
+  const allMonthEntries = useMonthScheduledEntries()
+  const monthEntries = useStableList(allMonthEntries, {
     id: entryId,
     compare: compareByMonth,
-    resetKey: 'months',
+    include,
+    resetKey: `months:${showClosed}`,
   })
+  const hidden = hiddenClosedCount(allUnscheduled, entries) + hiddenClosedCount(allMonthEntries, monthEntries)
   const byMonth = useMemo(() => {
     const groups = new Map<string, BujoEntry[]>()
     for (const entry of monthEntries ?? []) {
@@ -58,7 +70,7 @@ export default function FutureLog({ onOpenDetail, onTagClick }: Props) {
         {entries === undefined ? (
           <p className="loading">Loading…</p>
         ) : entries.length === 0 ? (
-          <p className="empty">Nothing unscheduled.</p>
+          <p className="empty">{hidden > 0 ? 'Nothing open.' : 'Nothing unscheduled.'}</p>
         ) : (
           renderList(entries)
         )}
@@ -70,6 +82,8 @@ export default function FutureLog({ onOpenDetail, onTagClick }: Props) {
           {renderList(list)}
         </section>
       ))}
+
+      <ClosedToggle hidden={hidden} showing={showClosed} onToggle={() => setShowClosed(!showClosed)} />
 
       <Composer
         placeholder="New unscheduled entry…"

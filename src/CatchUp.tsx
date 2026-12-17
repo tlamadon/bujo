@@ -204,7 +204,7 @@ export default function CatchUp({ today, onOpenDetail, onTagClick }: Props) {
                 <li
                   key={task._id}
                   ref={isFocused ? focusedRow : undefined}
-                  className={`catchup-row ${isFocused ? 'focused' : ''}`}
+                  className={`catchup-row ${isFocused ? 'focused' : ''} ${task.priority ? 'is-priority' : ''}`}
                 >
                   <div className="catchup-task">
                     <button
@@ -214,7 +214,7 @@ export default function CatchUp({ today, onOpenDetail, onTagClick }: Props) {
                       aria-expanded={isFocused}
                     >
                       <span className="catchup-text">
-                        {task.priority && <span className="priority-marker">*</span>}
+                        {task.priority && <span className="visually-hidden">Priority: </span>}
                         {textOf(task)}
                         {progress && (
                           <span className="epic-badge">

@@ -222,9 +222,7 @@ export default function TaskDetail({ entry, today, onClose, onOpenEntry }: Props
         <div className="task-detail-flags">
           <label className="check">
             <input type="checkbox" checked={priority} onChange={(e) => setPriority(e.target.checked)} />
-            <span>
-              <span className="priority-marker">*</span> Priority
-            </span>
+            <span>Priority</span>
           </label>
           {status === 'event' && (
             <label className="task-detail-time">

@@ -869,10 +869,51 @@
   color: var(--text);
 }
 
-.priority-marker {
+/* Priority: the signifier takes the accent and the text some weight. No
+   extra mark in the line. An entry that is done or dropped no longer shows it. */
+.entry.is-priority.status-task .signifier-box,
+.entry.is-priority.status-event .signifier-box,
+.entry.is-priority.status-note .signifier-box {
+  border-color: var(--priority);
+  background: var(--priority-bg);
   color: var(--priority);
-  font-weight: 700;
-  margin-right: 0.3rem;
+  box-shadow: inset 0 0 0 1px var(--priority);
+}
+
+.entry.is-priority.status-task .body-text,
+.entry.is-priority.status-event .body-text,
+.entry.is-priority.status-note .body-text {
+  font-weight: 600;
+}
+
+/* Where there is no signifier: an edge in the accent */
+.catchup-row.is-priority {
+  border-left: 3px solid var(--priority);
+}
+
+.catchup-row.is-priority .catchup-text {
+  font-weight: 600;
+}
+
+/* Leaves out what is completed or dropped, until asked */
+.closed-toggle {
+  align-self: flex-start;
+  min-height: 2.25rem;
+  margin: 0 0 0.5rem -0.6rem;
+  padding: 0 0.6rem;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 0.2em;
+}
+
+.closed-toggle:hover {
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .entry-time {
@@ -1388,9 +1429,23 @@ button.tag-pill:hover {
 }
 
 .tag-card-name {
+  flex: 1;
   min-width: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+/* Open tasks in the collection */
+.tag-card-count {
+  flex: none;
+  min-width: 1.6rem;
+  padding: 0.1rem 0.45rem;
+  background: var(--surface-2);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 /* ─── Tag detail ───────────────────────────────────── */
@@ -1813,6 +1868,7 @@ kbd {
   }
 
   .date-jump-btn,
+  .closed-toggle,
   .update-banner button,
   .migrate-banner a,
   .sync-status-btn,
@@ -2104,6 +2160,16 @@ kbd {
     margin-right: 0.2rem;
     text-align: center;
     color: var(--text-muted);
+  }
+
+  .month-snippet.is-priority.status-task,
+  .month-snippet.is-priority.status-event {
+    font-weight: 600;
+  }
+
+  .month-snippet.is-priority.status-task .month-snippet-icon,
+  .month-snippet.is-priority.status-event .month-snippet-icon {
+    color: var(--priority);
   }
 
   .month-snippet.status-completed,
