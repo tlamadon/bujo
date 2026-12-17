@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { serve } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { createIdentityResolver, loadAccessConfig } from './auth.js'
+import { cacheControlFor } from './static.js'
 
 const app = new Hono()
 
@@ -106,11 +107,16 @@ app.all('/couchdb/*', async (c) => {
   return new Response(resp.body, { status: resp.status, headers: resp.headers })
 })
 
-// Serve static files from the built SPA
-app.use('/*', serveStatic({ root: './public' }))
+// Serve static files from the built SPA, each saying how long it may be
+// kept: without that, a cache in front of the server holds on to `sw.js`
+// and the app never learns of a new version (see static.ts).
+const withCacheControl = (path: string, c: { header: (name: string, value: string) => void }) => {
+  c.header('Cache-Control', cacheControlFor(path))
+}
+app.use('/*', serveStatic({ root: './public', onFound: withCacheControl }))
 
 // SPA fallback — serve index.html for any non-file route
-app.use('/*', serveStatic({ root: './public', path: 'index.html' }))
+app.use('/*', serveStatic({ root: './public', path: 'index.html', onFound: withCacheControl }))
 
 const port = Number(process.env.PORT ?? 3000)
 console.log(`Server listening on port ${port}`)
