@@ -14,7 +14,11 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="BuJo" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- No apple-mobile-web-app-status-bar-style, on purpose. With
+         "black-translucent" the page runs under the status bar, and since
+         iOS 26 the system then blurs the top of it whatever the page does
+         (see .ios-top-edge in index.css). Without the tag the status bar is
+         opaque, in the page's own colour, and the page starts below it. -->
   </head>
   <body>
     <!-- For an iPhone or iPad that keeps the app on its home screen: a band at

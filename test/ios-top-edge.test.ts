@@ -25,6 +25,12 @@ describe('the iOS top-edge band', () => {
     expect(band, 'the band comes after the app').toBeLessThan(body.indexOf('<div id="root">'))
   })
 
+  it('is not undone by a translucent status bar', () => {
+    // With this tag the blur stays whatever is at the top edge.
+    const tags = html.replace(/<!--[\s\S]*?-->/g, '')
+    expect(tags).not.toContain('apple-mobile-web-app-status-bar-style')
+  })
+
   it('is shown only in a home-screen app on iOS, fixed at the top edge', () => {
     // Hidden, unless both hold.
     expect(css).toMatch(/\n\.ios-top-edge \{\n {2}display: none;\n\}/)

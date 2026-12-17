@@ -145,7 +145,14 @@ button:disabled {
    (`background-clip: text`), so it cannot cover anything.
 
    Only there: in a browser's tab, and on every other system, it is not shown.
-   (Worked out, and seen to work on an iPhone, for another app: Litmark.) */
+   (Worked out, and seen to work on an iPhone, for another app: Litmark.)
+
+   It only works when the page does not ask for a "black-translucent" status
+   bar: with that, the blur stays whatever is at the top edge. So index.html
+   carries no status-bar-style tag — and iOS reads that tag when the app is
+   added to the home screen, not afterwards. An app added while the tag was
+   there keeps running under the status bar until it is removed and added
+   again; for it, see the rule on .app-bar below. */
 .ios-top-edge {
   display: none;
 }
@@ -165,6 +172,17 @@ button:disabled {
       background-clip: text;
       z-index: 2147483647;
       pointer-events: none;
+    }
+
+    /* An app added to the home screen while it still asked for a
+       "black-translucent" status bar: the page runs under the status bar
+       (the top inset is its height, not zero) and the blur cannot be
+       stopped. It reaches some way below the status bar, so the bar's
+       contents start lower, clear of it. Costs nothing once the app has been
+       added again: the inset is then zero, and so is this. (Two classes, to
+       hold against the bar's own padding in App.css, which comes later.) */
+    .app .app-bar {
+      padding-top: calc(0.4rem + var(--safe-top) + min(var(--safe-top), 1.5rem));
     }
   }
 }
