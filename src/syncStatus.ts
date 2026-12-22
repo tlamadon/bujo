@@ -79,7 +79,10 @@ type Phase = 'active' | 'idle' | 'failing' | 'stopped' | 'retrying'
 interface Failure {
   direction: SyncDirection | null
   error: unknown
+  /** The latest failed attempt */
   at: number
+  /** The first of the run of failed attempts this one belongs to */
+  since: number
 }
 
 const phases: Record<SyncDirection, Phase> = { push: 'active', pull: 'active' }
@@ -93,11 +96,20 @@ let lastSyncedAt: number | undefined
 /** With nothing heard for this long, "syncing" is taken to mean "done": iOS Safari swallows events. */
 const STALE_SYNCING_MS = 10_000
 const POLL_MS = 15_000
+/**
+ * A failed request that PouchDB is retrying by itself is not news until it
+ * has kept failing for this long. The first requests after the app is opened
+ * (or brought back to the front, on a phone) often fail, with the connection
+ * not up yet or the ones left hanging cut off, and the retry a second or two
+ * later goes through: that is syncing, and is shown as such.
+ */
+const FAILING_GRACE_MS = 20_000
 const RETRY_FIRST_MS = 15_000
 const RETRY_MAX_MS = 5 * 60_000
 
 let retryDelay = RETRY_FIRST_MS
 let retryTimer: number | undefined
+let graceTimer: number | undefined
 
 function isStopped(): boolean {
   return phases.push === 'stopped' || phases.pull === 'stopped'
@@ -116,7 +128,8 @@ function onSyncEvent(event: SyncEvent): void {
       if (failure && (failure.direction === event.direction || failure.direction === null)) failure = null
       break
     case 'problem': {
-      failure = { direction: event.direction, error: event.error, at: Date.now() }
+      const at = Date.now()
+      failure = { direction: event.direction, error: event.error, at, since: failure?.since ?? at }
       const phase: Phase = event.fatal ? 'stopped' : 'failing'
       if (event.direction) phases[event.direction] = phase
       else phases.push = phases.pull = phase
@@ -136,6 +149,16 @@ function onSyncEvent(event: SyncEvent): void {
   publish()
   refreshRemote()
   scheduleRetry()
+  scheduleGraceEnd()
+}
+
+/** A failure still being given time (see FAILING_GRACE_MS) is said once that time is up. */
+function scheduleGraceEnd(): void {
+  window.clearTimeout(graceTimer)
+  graceTimer = undefined
+  if (!failure) return
+  const left = failure.since + FAILING_GRACE_MS - Date.now()
+  if (left > 0) graceTimer = window.setTimeout(publish, left)
 }
 
 /** A replication PouchDB has abandoned is started again: soon at first, then less and less often. */
@@ -289,6 +312,9 @@ function compute(): SyncStatus {
   if (failure && phaseList.some((p) => p === 'stopped' || p === 'retrying' || p === 'failing')) {
     const stopped = phaseList.some((p) => p === 'stopped' || p === 'retrying')
     const state: SyncState = isAuthFailure(factsOf(failure.error)) ? 'denied' : 'error'
+    // Being retried, and not for long yet: still syncing (see FAILING_GRACE_MS).
+    // Not so once PouchDB has given up, or when the server says who is asking is the trouble.
+    if (!stopped && state === 'error' && now - failure.since < FAILING_GRACE_MS) return status('syncing')
     return status(state, describeFailure(state, failure, stopped))
   }
   if (denied) return status('denied', describeDenied('denied'))

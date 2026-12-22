@@ -445,9 +445,26 @@
   background: #4caf50;
 }
 
+/* At work: a small ring going round, not a colour to be read as a warning */
 .sync-syncing .sync-dot {
-  background: #ff9800;
-  animation: pulse 1.2s ease-in-out infinite;
+  width: 11px;
+  height: 11px;
+  background: none;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-syncing .sync-dot {
+    animation: none;
+  }
 }
 
 .sync-offline .sync-dot {
