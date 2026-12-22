@@ -11,6 +11,7 @@ import {
 } from './db'
 import EditableEntry from './EditableEntry'
 import { rescheduleWithUndo, toggleEntryDone } from './entryActions'
+import { KEEPS_NO_HISTORY } from './router'
 import { formatDateCompact } from './format'
 import { entryClass } from './statusMeta'
 import { showError } from './toast'
@@ -20,8 +21,8 @@ import { TodayContext } from './useToday'
 const SWIPE_ACT_PX = 72
 /** How far a row follows the finger at most */
 const SWIPE_MAX_PX = 140
-/** Touches starting this close to a screen edge belong to the system's own back gesture */
-const EDGE_PX = 24
+/** Touches starting this close to a screen edge belong to the system's own back gesture, where it has one */
+const EDGE_PX = KEEPS_NO_HISTORY ? 0 : 24
 
 /** Where "later" is for an entry: the next day, week or month after where it is (or after now, if it is behind). */
 function postponeTarget(entry: BujoEntry, today: string): { date: string; label: string } {

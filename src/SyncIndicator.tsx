@@ -40,7 +40,8 @@ async function reAuthenticate() {
     // Fall through and attempt the navigation anyway.
   }
   // Cache-bust query param so HTTP cache can't serve a stale shell either.
-  window.location.href = `${window.location.origin}/?reauth=${Date.now()}`
+  // `replace`: the page being left is not one to come back to.
+  window.location.replace(`${window.location.origin}/?reauth=${Date.now()}`)
 }
 
 function formatTime(ms: number): string {

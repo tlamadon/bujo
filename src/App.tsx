@@ -17,6 +17,7 @@ import { useAllEntries, useTags } from './hooks'
 import { carryForwardDate, familyIndex, isoWeekKey, monthKey, upgradeStoredEntries, type BujoEntry } from './db'
 import {
   defaultRoute,
+  KEEPS_NO_HISTORY,
   navigate,
   parseRoute,
   routeHash,
@@ -47,8 +48,8 @@ function pendingLabel(view: View, count: number): string {
 /** A swipe has to be this long, quick, and mostly horizontal to turn the page */
 const SWIPE_MIN_PX = 70
 const SWIPE_MAX_MS = 600
-/** Touches starting this close to a screen edge belong to the browser's own back gesture */
-const SWIPE_EDGE_PX = 24
+/** Touches starting this close to a screen edge belong to the browser's own back gesture, where it has one */
+const SWIPE_EDGE_PX = KEEPS_NO_HISTORY ? 0 : 24
 
 function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
@@ -130,12 +131,13 @@ export default function App() {
   // ─── Details panel ───────────────────────────────────────────────
 
   // Opening the panel adds a history entry, so the browser's (and Android's)
-  // Back button closes it instead of leaving the page.
+  // Back button closes it instead of leaving the page. Not where no history
+  // is kept (see KEEPS_NO_HISTORY): there is no Back button there.
   const detailInHistory = useRef(false)
 
   const openDetail = useCallback((entry: BujoEntry) => {
     // Going from one entry to another inside the panel is still one "Back"
-    if (!detailInHistory.current) {
+    if (!detailInHistory.current && !KEEPS_NO_HISTORY) {
       window.history.pushState({ detail: true }, '')
       detailInHistory.current = true
     }

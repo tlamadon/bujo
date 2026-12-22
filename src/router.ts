@@ -130,6 +130,20 @@ export function shiftRoute(route: Route, dir: number, today: string): Route | nu
 const ROUTE_EVENT = 'bujo:route'
 
 /**
+ * Whether the app keeps no browser history at all.
+ *
+ * An app kept on the home screen of an iPhone or iPad has no Back button, but
+ * the system still goes "back" on a swipe from the left edge of the screen —
+ * the very gesture that marks an entry done here. A page cannot turn that
+ * gesture off; it only has nothing to do when there is nothing to go back to.
+ * So there, every navigation replaces the current history entry instead of
+ * adding one. (`navigator.standalone` exists on iOS only, and is true only
+ * in a home-screen app. Elsewhere Back keeps working as it does.)
+ */
+export const KEEPS_NO_HISTORY =
+  typeof navigator !== 'undefined' && (navigator as { standalone?: boolean }).standalone === true
+
+/**
  * Go to a route. A plain navigation adds a history entry (so Back returns);
  * `replace` swaps the current one — used for stepping day by day, which would
  * otherwise bury the previous view under dozens of entries.
@@ -137,9 +151,21 @@ const ROUTE_EVENT = 'bujo:route'
 export function navigate(route: Route, options: { replace?: boolean } = {}): void {
   const hash = routeHash(route)
   if (hash === window.location.hash) return
-  if (options.replace) window.history.replaceState(null, '', hash)
+  if (options.replace || KEEPS_NO_HISTORY) window.history.replaceState(null, '', hash)
   else window.history.pushState(null, '', hash)
   window.dispatchEvent(new Event(ROUTE_EVENT))
+}
+
+// A plain link to another view (`<a href="#/tags/work">`) adds a history
+// entry by itself. Where none is kept, such a click is taken over.
+if (KEEPS_NO_HISTORY) {
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0) return
+    const link = e.target instanceof Element ? e.target.closest('a[href^="#"]') : null
+    if (!link) return
+    e.preventDefault()
+    navigate(parseRoute(link.getAttribute('href') ?? ''))
+  })
 }
 
 function subscribe(onChange: () => void): () => void {
