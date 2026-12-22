@@ -4,6 +4,8 @@ export * from './ids'
 export * from './dates'
 export * from './errors'
 export * from './family'
+export * from './habits'
+export * from './quick'
 export * from './views'
 export {
   createBujo,

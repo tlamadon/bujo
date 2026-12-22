@@ -41,3 +41,13 @@ export function withDate(id: string, date: string): string {
 export function makeGhostId(date: string, entryId: string): string {
   return `ghost:${date}:${idTail(entryId)}`
 }
+
+/** A new habit's id: `habit:${createdAtMs}:${uid}`. */
+export function makeHabitId(now: number = Date.now()): string {
+  return `habit:${now}:${makeUid()}`
+}
+
+/** One check per (day, habit): `check:${date}:${habit tail}`. */
+export function makeHabitCheckId(date: string, habitId: string): string {
+  return `check:${date}:${idTail(habitId)}`
+}

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { addEntry, type BujoEntry } from './db'
-import EditableEntry from './EditableEntry'
+import EntryRow from './EntryRow'
 import { useEntriesForPeriod } from './hooks'
 import { Plus } from './Icons'
 import QuickAdd from './QuickAdd'
-import { compareEntries, entryClass } from './statusMeta'
+import { compareEntries } from './statusMeta'
 import { useStableList } from './useStableList'
 
 const entryId = (entry: BujoEntry) => entry._id
@@ -60,9 +60,7 @@ export default function PeriodSection({ period, title, addLabel, onOpenDetail, o
       ) : (
         <ul className="entry-list compact">
           {entries.map((entry) => (
-            <li key={entry._id} className={`entry ${entryClass(entry)}`}>
-              <EditableEntry entry={entry} onOpenDetail={onOpenDetail} onTagClick={onTagClick} />
-            </li>
+            <EntryRow key={entry._id} entry={entry} onOpenDetail={onOpenDetail} onTagClick={onTagClick} />
           ))}
         </ul>
       )}

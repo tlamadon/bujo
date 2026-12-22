@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import {
   getAllEntries,
+  getHabitChecks,
+  getHabits,
   getOverdueTasks,
   localDb,
   getEntriesForDate,
@@ -10,7 +12,9 @@ import {
   getEntriesForPeriod,
   getMonthScheduledEntries,
   getUnscheduledEntries,
+  idTail,
   type DisplayEntry,
+  type HabitDoc,
   type TagDoc,
   type BujoEntry,
 } from './db'
@@ -257,4 +261,57 @@ export function useAllEntries(): BujoEntry[] | undefined {
   }, [])
 
   return entries
+}
+
+/** Reactive hook: every habit, stopped ones included */
+export function useHabits(): HabitDoc[] | undefined {
+  const [habits, setHabits] = useState<HabitDoc[] | undefined>(undefined)
+
+  useEffect(() => {
+    let cancelled = false
+
+    const load = () =>
+      getHabits().then((docs) => {
+        if (!cancelled) setHabits(docs)
+      })
+
+    load()
+    const stop = onLocalChange(load)
+
+    return () => {
+      cancelled = true
+      stop()
+    }
+  }, [])
+
+  return habits
+}
+
+/** The key under which a habit's day is found in what `useHabitChecks` returns */
+export function habitCheckKey(habit: HabitDoc, date: string): string {
+  return `${date}:${idTail(habit._id)}`
+}
+
+/** Reactive hook: which habits were done on which days of [startDate, endDate], as `habitCheckKey`s */
+export function useHabitChecks(startDate: string, endDate: string): ReadonlySet<string> | undefined {
+  const [checks, setChecks] = useState<ReadonlySet<string> | undefined>(undefined)
+
+  useEffect(() => {
+    let cancelled = false
+
+    const load = () =>
+      getHabitChecks(startDate, endDate).then((docs) => {
+        if (!cancelled) setChecks(new Set(docs.map((c) => `${c.date}:${c.habit}`)))
+      })
+
+    load()
+    const stop = onLocalChange(load)
+
+    return () => {
+      cancelled = true
+      stop()
+    }
+  }, [startDate, endDate])
+
+  return checks
 }

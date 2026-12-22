@@ -124,4 +124,10 @@ export const {
   getAllEntries,
   getOverdueTasks,
   migrateOpenTasks,
+  getHabits,
+  addHabit,
+  updateHabit,
+  deleteHabit,
+  getHabitChecks,
+  setHabitDone,
 } = bujo

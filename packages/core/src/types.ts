@@ -67,7 +67,40 @@ export interface GhostEntry {
   userId?: string
 }
 
-export type AnyDoc = BujoEntry | GhostEntry | TagDoc
+/**
+ * Something done again and again — every day, or on given weekdays — and
+ * ticked off for each day it is done. Unlike a task it is never carried
+ * forward: a day it was not done is simply a day it was not done.
+ */
+export interface HabitDoc {
+  /** `habit:${createdAtMs}:${uid}` */
+  _id: string
+  _rev?: string
+  type: 'habit'
+  body: string
+  /** ISO weekdays it is for: 1 = Monday … 7 = Sunday. All seven: every day. */
+  days: number[]
+  /** First day it counts from, `YYYY-MM-DD` */
+  start: string
+  /** Last day it counted, once it has been stopped */
+  end?: string
+  createdAt: number
+  userId?: string
+}
+
+/** A habit was done on a day. One document per (day, habit); its absence means not done. */
+export interface HabitCheck {
+  /** `check:${date}:${habit tail}` — so the checks of a span of days are one key range */
+  _id: string
+  _rev?: string
+  type: 'habitcheck'
+  date: string
+  /** The tail of the habit's id */
+  habit: string
+  userId?: string
+}
+
+export type AnyDoc = BujoEntry | GhostEntry | TagDoc | HabitDoc | HabitCheck
 
 export interface DisplayEntry {
   entry: BujoEntry

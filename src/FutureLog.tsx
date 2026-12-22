@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react'
 import { addEntry, isClosed, UNSCHEDULED, type BujoEntry } from './db'
 import ClosedToggle from './ClosedToggle'
 import Composer from './Composer'
-import EditableEntry from './EditableEntry'
+import EntryRow from './EntryRow'
 import { formatMonth } from './format'
 import { useMonthScheduledEntries, useUnscheduledEntries } from './hooks'
-import { compareEntries, entryClass, hiddenClosedCount } from './statusMeta'
+import { compareEntries, hiddenClosedCount } from './statusMeta'
 import { useStableList } from './useStableList'
 
 const entryId = (entry: BujoEntry) => entry._id
@@ -51,9 +51,7 @@ export default function FutureLog({ onOpenDetail, onTagClick }: Props) {
   const renderList = (list: BujoEntry[]) => (
     <ul className="entry-list">
       {list.map((entry) => (
-        <li key={entry._id} className={`entry ${entryClass(entry)}`}>
-          <EditableEntry entry={entry} onOpenDetail={onOpenDetail} onTagClick={onTagClick} />
-        </li>
+        <EntryRow key={entry._id} entry={entry} onOpenDetail={onOpenDetail} onTagClick={onTagClick} />
       ))}
     </ul>
   )
@@ -88,7 +86,8 @@ export default function FutureLog({ onOpenDetail, onTagClick }: Props) {
       <Composer
         placeholder="New unscheduled entry…"
         withKind
-        onAdd={(status, body) => addEntry(UNSCHEDULED, status, body)}
+        defaultDate={UNSCHEDULED}
+        onAdd={({ status, body, date, time }) => addEntry(date, status, body, time ? { time } : {})}
       />
     </div>
   )

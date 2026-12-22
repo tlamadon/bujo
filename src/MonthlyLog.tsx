@@ -7,8 +7,9 @@ import {
   weekdayOf,
   type BujoEntry,
 } from './db'
-import EditableEntry from './EditableEntry'
+import EntryRow from './EntryRow'
 import { formatDayLong, formatDayShort, formatMonth, formatWeekday } from './format'
+import HabitGrid from './HabitGrid'
 import { useEntriesForDateRange } from './hooks'
 import PeriodHeader from './PeriodHeader'
 import PeriodSection from './PeriodSection'
@@ -163,19 +164,20 @@ export default function MonthlyLog({ month, today, onOpenDetail, onTagClick }: P
           ) : (
             <ul className="entry-list">
               {upcoming.map((entry) => (
-                <li key={entry._id} className={`entry ${entryClass(entry)}`}>
-                  <EditableEntry
-                    entry={entry}
-                    meta={formatDayShort(entry.date)}
-                    onOpenDetail={onOpenDetail}
-                    onTagClick={onTagClick}
-                  />
-                </li>
+                <EntryRow
+                  key={entry._id}
+                  entry={entry}
+                  meta={formatDayShort(entry.date)}
+                  onOpenDetail={onOpenDetail}
+                  onTagClick={onTagClick}
+                />
               ))}
             </ul>
           )}
         </section>
       </div>
+
+      <HabitGrid month={month} />
     </div>
   )
 }

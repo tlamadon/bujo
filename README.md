@@ -410,6 +410,8 @@ An entry dated to a week or a month has an id starting with that key: one prefix
 
 **Subtasks.** An entry may carry `parent`: the `<createdAt ms>:<uid>` tail of another entry's id — the part that survives rescheduling, so the link holds wherever either one moves. An entry that others name as their parent is an epic; nothing is stored on the epic itself. Links go one level deep, and only a task can be a parent.
 
+**Habits** — what is done again and again and ticked off day by day (web app only for now; the CLI does not show them). A habit is `{ type: "habit", body, days, start, end?, createdAt }` with id `habit:<createdAt ms>:<uid>`: `days` are the ISO weekdays it is for (1 = Monday … 7 = Sunday), `start` its first day, `end` its last once it has been stopped. Each day it was done is one document, `{ type: "habitcheck", date, habit }` with id `check:<day>:<habit tail>`, so the days of a month are one key range and ticking the same day from two devices comes to the same document. A day without one was not done; nothing is carried forward.
+
 **Goals** used to be a separate kind of entry (`status: "goal"`, outcome in `goalState`). They are now ordinary tasks dated to a week or a month. Entries stored the old way are read as tasks (`achieved` → `completed`), and rewritten that way the next time they are saved or the app starts.
 
 **Ghosts** — `{ type: "ghost", date, ref }` with id `ghost:<day>:<entry tail>`: one per day an entry was moved away from, pointing at where it is now. A ghost is removed when its entry comes back to that day.

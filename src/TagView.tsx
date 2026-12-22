@@ -1,13 +1,13 @@
 import { useContext, useMemo, useState } from 'react'
 import { addEntry, isClosed, setTagColor, UNSCHEDULED, type BujoEntry } from './db'
 import ClosedToggle from './ClosedToggle'
-import Composer from './Composer'
-import EditableEntry from './EditableEntry'
+import Composer, { type NewEntry } from './Composer'
+import EntryRow from './EntryRow'
 import { formatDateCompact } from './format'
 import { useAllEntries, useEntriesForTag, useTags } from './hooks'
 import { ChevronLeft } from './Icons'
 import { navigate, routeHash } from './router'
-import { entryClass, hiddenClosedCount } from './statusMeta'
+import { hiddenClosedCount } from './statusMeta'
 import { FALLBACK_TAG_COLOR, TagColorsContext, readableTextColor } from './tagColors'
 import { showError } from './toast'
 import { useStableList } from './useStableList'
@@ -53,10 +53,10 @@ function TagDetail({ tagName, onOpenDetail, onTagClick }: TagDetailProps) {
     }
   }
 
-  const handleAdd = (body: string) => {
+  const handleAdd = ({ status, body, date, time }: NewEntry) => {
     // Auto-include the tag if not already present
     const tagged = new RegExp(`#${tagName}(?![a-zA-Z0-9_-])`, 'i').test(body) ? body : `${body} #${tagName}`
-    return addEntry(UNSCHEDULED, 'task', tagged)
+    return addEntry(date, status, tagged, time ? { time } : {})
   }
 
   return (
@@ -113,22 +113,21 @@ function TagDetail({ tagName, onOpenDetail, onTagClick }: TagDetailProps) {
       ) : (
         <ul className="entry-list">
           {entries.map((entry) => (
-            <li key={entry._id} className={`entry ${entryClass(entry)}`}>
-              <EditableEntry
-                entry={entry}
-                meta={formatDateCompact(entry.date)}
-                hideTag={tagName}
-                onOpenDetail={onOpenDetail}
-                onTagClick={onTagClick}
-              />
-            </li>
+            <EntryRow
+              key={entry._id}
+              entry={entry}
+              meta={formatDateCompact(entry.date)}
+              hideTag={tagName}
+              onOpenDetail={onOpenDetail}
+              onTagClick={onTagClick}
+            />
           ))}
         </ul>
       )}
 
       <ClosedToggle hidden={hidden} showing={showClosed} onToggle={() => setShowClosed(!showClosed)} />
 
-      <Composer placeholder={`New task in #${tagName}…`} onAdd={(_status, body) => handleAdd(body)} />
+      <Composer placeholder={`New task in #${tagName}…`} defaultDate={UNSCHEDULED} onAdd={handleAdd} />
     </div>
   )
 }

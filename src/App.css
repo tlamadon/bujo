@@ -779,6 +779,71 @@
   border-bottom: none;
 }
 
+/* A row that can be swiped (touch): right for done, left for later. Its
+   contents follow the finger; what letting go will do shows in the gap. */
+.entry.swipeable {
+  position: relative;
+  /* Up and down is the page's; sideways is ours */
+  touch-action: pan-y;
+}
+
+.entry.swiping {
+  overflow: hidden;
+}
+
+.entry-inner {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  transform: translateX(var(--swipe, 0px));
+  transition: transform 0.18s ease-out;
+}
+
+.entry.swiping .entry-inner {
+  transition: none;
+}
+
+.swipe-action {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--swipe-size, 0px);
+  display: none;
+  align-items: center;
+  overflow: hidden;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0.55;
+}
+
+.swipe-action span {
+  padding: 0 0.9rem;
+}
+
+.swipe-action-right {
+  left: 0;
+  background: var(--success);
+}
+
+.swipe-action-left {
+  right: 0;
+  justify-content: flex-end;
+  background: var(--accent-strong);
+}
+
+.entry[data-swipe='right'] .swipe-action-right,
+.entry[data-swipe='left'] .swipe-action-left {
+  display: flex;
+}
+
+/* Far enough: letting go now does it */
+.entry.swipe-armed .swipe-action {
+  opacity: 1;
+}
+
 /* The button is the finger-sized target; the box inside is what is drawn */
 .signifier {
   flex: none;
@@ -1106,10 +1171,56 @@ button.tag-pill:hover {
   bottom: calc(var(--tabbar-h) + var(--safe-bottom));
   z-index: 10;
   display: flex;
-  gap: 0.4rem;
+  flex-direction: column;
+  gap: 0.35rem;
   margin-top: auto;
   padding: 0.5rem 0;
   background: var(--bg);
+}
+
+.composer-row {
+  display: flex;
+  gap: 0.4rem;
+}
+
+/* What was read as a date or a time in the text being typed, said back */
+.composer-read {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 0.15rem 0 0.7rem;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.composer-read button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  color: var(--text-muted);
+}
+
+.composer-read button:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.composer-read svg {
+  width: 14px;
+  height: 14px;
 }
 
 /* Entries fade out as they scroll underneath */
@@ -1155,7 +1266,7 @@ button.tag-pill:hover {
   opacity: 1;
 }
 
-.composer button,
+.composer-row > button,
 .quick-add button {
   flex: none;
   height: var(--tap);
@@ -1167,7 +1278,7 @@ button.tag-pill:hover {
   font-weight: 600;
 }
 
-.composer button:not(:disabled):hover,
+.composer-row > button:not(:disabled):hover,
 .quick-add button:not(:disabled):hover {
   background: var(--success-hover);
 }
@@ -1176,6 +1287,276 @@ button.tag-pill:hover {
   display: flex;
   gap: 0.4rem;
   margin: 0.15rem 0 0.5rem;
+}
+
+/* ─── Habits ────────────────────────────────────────── */
+/* On a day: the habits that are for it, to tick off */
+.habit-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.habit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding: 0 0.85rem 0 0.55rem;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.habit-pill:not(:disabled):hover {
+  background: var(--surface-2);
+}
+
+.habit-pill-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.habit-pill[aria-pressed='true'] {
+  background: var(--today-bg);
+  border-color: var(--accent);
+  color: var(--text-muted);
+}
+
+.habit-pill[aria-pressed='true'] .habit-pill-box {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--on-accent);
+}
+
+.habit-manage {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  color: var(--text-faint);
+}
+
+.habit-manage:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* In a month: each habit as a small calendar */
+.habit-grid-section {
+  margin-top: 1.5rem;
+}
+
+.habit-grid-section .card-header h3 {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.habit-grid-manage {
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  font-size: 0.85rem;
+}
+
+.habit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.6rem;
+}
+
+.habit-card {
+  min-width: 0;
+  padding: 0.6rem 0.75rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.habit-card header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.habit-card h4 {
+  min-width: 0;
+  margin: 0;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.habit-card-count {
+  flex: none;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.habit-card-days {
+  margin: 0.1rem 0 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.habit-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  max-width: 16rem;
+}
+
+.habit-cal-head {
+  text-align: center;
+  font-size: 0.65rem;
+  color: var(--text-faint);
+}
+
+.habit-cal-day {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Not a day it was for */
+.habit-cal-day.off {
+  color: var(--text-faint);
+  opacity: 0.45;
+}
+
+/* Still to come */
+.habit-cal-day.ahead {
+  color: var(--text-faint);
+}
+
+.habit-cal-day.missed {
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+}
+
+.habit-cal-day.done {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.habit-cal-day.today {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--accent);
+}
+
+button.habit-cal-day:hover {
+  border-color: var(--accent);
+}
+
+/* Managing them */
+.habits-hint {
+  margin: 0 0 0.75rem;
+}
+
+.habit-editors {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.habit-editor {
+  padding: 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.habit-editor input {
+  width: 100%;
+  height: var(--tap);
+  padding: 0 0.7rem;
+  font-size: 1rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+
+.habit-editor-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.habit-days {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.habit-editor-row .btn {
+  min-height: 2.25rem;
+  margin-left: auto;
+}
+
+.habit-day {
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  background: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.habit-day[aria-pressed='true'] {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--on-accent);
+}
+
+.habit-stopped {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.habit-stopped span {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.habits-stopped-title {
+  margin: 1.25rem 0 0.4rem;
 }
 
 /* ─── Cards: a week's or month's own tasks, week days ── */
@@ -1839,7 +2220,7 @@ kbd {
     width: 5.25rem;
   }
 
-  .composer button,
+  .composer-row > button,
   .quick-add button {
     padding: 0 0.75rem;
   }

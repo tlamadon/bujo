@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react'
-import { addEntry, addWeeks, isoWeekKey, stripTags, weekDays, type BujoEntry, type DisplayEntry } from './db'
-import EditableEntry from './EditableEntry'
-import { formatDateCompact, formatDayShort, formatWeekRange, formatWeekday } from './format'
+import { addEntry, addWeeks, isoWeekKey, weekDays, type BujoEntry, type DisplayEntry } from './db'
+import EntryRow from './EntryRow'
+import { formatDayShort, formatWeekRange, formatWeekday } from './format'
+import GhostRow from './GhostRow'
 import { useEntriesForDateRange } from './hooks'
 import { Plus } from './Icons'
 import PeriodHeader from './PeriodHeader'
 import PeriodSection from './PeriodSection'
 import QuickAdd from './QuickAdd'
 import { relativeWeekLabel } from './relativeLabel'
-import { dayRoute, navigate, routeForDate, weekRoute } from './router'
-import { compareDisplayEntries, displayEntryKey, entryClass } from './statusMeta'
+import { dayRoute, navigate, weekRoute } from './router'
+import { compareDisplayEntries, displayEntryKey } from './statusMeta'
 import { useStableList } from './useStableList'
 
 interface Props {
@@ -108,29 +109,18 @@ export default function WeeklyLog({ week, today, onOpenDetail, onTagClick }: Pro
                 <div className="card-empty">—</div>
               ) : (
                 <ul className="entry-list compact">
-                  {dayEntries.map((de) => (
-                    <li
-                      key={displayEntryKey(de)}
-                      className={`entry ${de.isGhost ? 'status-scheduled ghost-entry' : entryClass(de.entry)}`}
-                    >
-                      {de.isGhost ? (
-                        <button
-                          type="button"
-                          className="ghost-link"
-                          onClick={() => navigate(routeForDate(de.entry.date, today))}
-                          title="Rescheduled — go to where it is now"
-                        >
-                          <span className="ghost-signifier" aria-hidden="true">
-                            &gt;
-                          </span>
-                          <span className="ghost-body">{stripTags(de.entry.body) || de.entry.body}</span>
-                          <span className="ghost-label">→ {formatDateCompact(de.entry.date)}</span>
-                        </button>
-                      ) : (
-                        <EditableEntry entry={de.entry} onOpenDetail={onOpenDetail} onTagClick={onTagClick} />
-                      )}
-                    </li>
-                  ))}
+                  {dayEntries.map((de) =>
+                    de.isGhost ? (
+                      <GhostRow key={displayEntryKey(de)} display={de} />
+                    ) : (
+                      <EntryRow
+                        key={displayEntryKey(de)}
+                        entry={de.entry}
+                        onOpenDetail={onOpenDetail}
+                        onTagClick={onTagClick}
+                      />
+                    ),
+                  )}
                 </ul>
               )}
             </section>

@@ -1,12 +1,14 @@
-import { addDays, addEntry, stripTags, type BujoEntry } from './db'
+import { addDays, addEntry, type BujoEntry } from './db'
 import Composer from './Composer'
-import EditableEntry from './EditableEntry'
-import { formatDateCompact, formatDayLong } from './format'
+import EntryRow from './EntryRow'
+import { formatDayLong } from './format'
+import GhostRow from './GhostRow'
+import HabitStrip from './HabitStrip'
 import { useEntriesForDate, useOverdueCount } from './hooks'
 import PeriodHeader from './PeriodHeader'
 import { relativeDayLabel } from './relativeLabel'
-import { dayRoute, navigate, routeForDate, routeHash } from './router'
-import { compareDisplayEntries, displayEntryKey, entryClass } from './statusMeta'
+import { dayRoute, navigate, routeHash } from './router'
+import { compareDisplayEntries, displayEntryKey } from './statusMeta'
 import { useStableList } from './useStableList'
 
 interface Props {
@@ -53,39 +55,30 @@ export default function DailyLog({ date, today, onOpenDetail, onTagClick }: Prop
         </div>
       )}
 
+      <HabitStrip date={date} />
+
       <ul className="entry-list">
         {entries === undefined ? (
           <li className="loading">Loading…</li>
         ) : entries.length === 0 ? (
           <li className="empty">Nothing logged for this day yet.</li>
         ) : (
-          entries.map((de) => (
-            <li
-              key={displayEntryKey(de)}
-              className={`entry ${de.isGhost ? 'status-scheduled ghost-entry' : entryClass(de.entry)}`}
-            >
-              {de.isGhost ? (
-                <button
-                  type="button"
-                  className="ghost-link"
-                  onClick={() => navigate(routeForDate(de.entry.date, today))}
-                  title="Rescheduled — go to where it is now"
-                >
-                  <span className="ghost-signifier" aria-hidden="true">
-                    &gt;
-                  </span>
-                  <span className="ghost-body">{stripTags(de.entry.body) || de.entry.body}</span>
-                  <span className="ghost-label">→ {formatDateCompact(de.entry.date)}</span>
-                </button>
-              ) : (
-                <EditableEntry entry={de.entry} onOpenDetail={onOpenDetail} onTagClick={onTagClick} />
-              )}
-            </li>
-          ))
+          entries.map((de) =>
+            de.isGhost ? (
+              <GhostRow key={displayEntryKey(de)} display={de} />
+            ) : (
+              <EntryRow key={displayEntryKey(de)} entry={de.entry} onOpenDetail={onOpenDetail} onTagClick={onTagClick} />
+            ),
+          )
         )}
       </ul>
 
-      <Composer placeholder="New entry…" withKind onAdd={(status, body) => addEntry(date, status, body)} />
+      <Composer
+        placeholder="New entry…"
+        withKind
+        defaultDate={date}
+        onAdd={({ status, body, date: when, time }) => addEntry(when, status, body, time ? { time } : {})}
+      />
     </div>
   )
 }

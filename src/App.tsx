@@ -27,7 +27,7 @@ import {
   type View,
 } from './router'
 import { TagColorsContext } from './tagColors'
-import { useToday } from './useToday'
+import { TodayContext, useToday } from './useToday'
 import './App.css'
 
 const VIEW_META: Record<View, { label: string; icon: ReactNode }> = {
@@ -200,8 +200,12 @@ export default function App() {
   const onTouchStart = (e: React.TouchEvent) => {
     const t = e.touches[0]
     const nearEdge = t.clientX < SWIPE_EDGE_PX || t.clientX > window.innerWidth - SWIPE_EDGE_PX
+    // A swipe that starts on an entry is for that entry (done / later): see EntryRow
+    const onRow = e.target instanceof Element && e.target.closest('.swipeable') !== null
     touch.current =
-      e.touches.length === 1 && !nearEdge && !isTyping(e.target) ? { x: t.clientX, y: t.clientY, at: e.timeStamp } : null
+      e.touches.length === 1 && !nearEdge && !onRow && !isTyping(e.target)
+        ? { x: t.clientX, y: t.clientY, at: e.timeStamp }
+        : null
   }
 
   const onTouchEnd = (e: React.TouchEvent) => {
@@ -257,114 +261,116 @@ export default function App() {
   }
 
   return (
-    <TagColorsContext.Provider value={tagColors}>
-      <FamiliesContext.Provider value={families}>
-        <div className="app" data-view={route.view}>
-          <header className="app-bar">
-            <div className="app-brand">
-              <a className="app-title" href={routeHash(defaultRoute('daily'))} title="Today">
-                BuJo
-              </a>
-              <button
-                type="button"
-                className={`app-version ${update.available ? 'has-update' : ''}`}
-                onClick={() => setShowAbout(true)}
-                aria-label={`Version ${__APP_VERSION__}${update.available ? ', update available' : ''}. About and updates`}
-                title={update.available ? 'A new version is ready' : 'About and updates'}
-              >
-                v{__APP_VERSION__}
-              </button>
-            </div>
-
-            <nav className="view-nav" aria-label="Views">
-              {VIEWS.map((view, i) => (
-                <a
-                  key={view}
-                  href={routeHash(defaultRoute(view))}
-                  aria-current={route.view === view ? 'page' : undefined}
-                  title={`${VIEW_META[view].label}${pending(view) > 0 ? ` · ${pendingLabel(view, pending(view))}` : ''} (${i + 1})`}
-                  onClick={(e) => {
-                    // Leave "open in new tab" and friends to the browser
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
-                    e.preventDefault()
-                    goToView(view)
-                  }}
-                >
-                  <span className="view-nav-icon">
-                    {VIEW_META[view].icon}
-                    {pending(view) > 0 && (
-                      <span className="view-nav-badge" aria-hidden="true">
-                        {pending(view) > 99 ? '99+' : pending(view)}
-                      </span>
-                    )}
-                  </span>
-                  <span>{VIEW_META[view].label}</span>
-                  {/* The badge is decoration; this says the same in words */}
-                  {pending(view) > 0 && <span className="visually-hidden">, {pendingLabel(view, pending(view))}</span>}
+    <TodayContext.Provider value={today}>
+      <TagColorsContext.Provider value={tagColors}>
+        <FamiliesContext.Provider value={families}>
+          <div className="app" data-view={route.view}>
+            <header className="app-bar">
+              <div className="app-brand">
+                <a className="app-title" href={routeHash(defaultRoute('daily'))} title="Today">
+                  BuJo
                 </a>
-              ))}
-            </nav>
-
-            <div className="app-bar-end">
-              {leftBehind > 0 && (
-                <a
-                  className="catchup-pill"
-                  href={routeHash({ view: 'catchup' })}
-                  aria-current={route.view === 'catchup' ? 'page' : undefined}
-                  aria-label={`Catch up: ${leftBehind} open ${leftBehind === 1 ? 'task' : 'tasks'} left behind`}
-                  title={`${leftBehind} open ${leftBehind === 1 ? 'task' : 'tasks'} left behind — catch up`}
+                <button
+                  type="button"
+                  className={`app-version ${update.available ? 'has-update' : ''}`}
+                  onClick={() => setShowAbout(true)}
+                  aria-label={`Version ${__APP_VERSION__}${update.available ? ', update available' : ''}. About and updates`}
+                  title={update.available ? 'A new version is ready' : 'About and updates'}
                 >
-                  <CatchUpIcon />
-                  {leftBehind}
-                </a>
-              )}
-              <SyncIndicator />
-              <button
-                type="button"
-                className="help-btn"
-                onClick={() => setShowHelp(true)}
-                aria-label="Keyboard shortcuts"
-                title="Keyboard shortcuts (?)"
-              >
-                ?
-              </button>
-            </div>
-          </header>
-
-          <main
-            className="app-main"
-            onTouchStart={onTouchStart}
-            onTouchEnd={onTouchEnd}
-          >
-            {update.available && !updateSnoozed && (
-              <div className="update-banner" role="status">
-                <span>A new version of BuJo is ready.</span>
-                <button type="button" className="update-banner-apply" onClick={update.apply} disabled={update.applying}>
-                  {update.applying ? 'Updating…' : 'Update'}
-                </button>
-                <button type="button" className="update-banner-later" onClick={() => setUpdateSnoozed(true)}>
-                  Later
+                  v{__APP_VERSION__}
                 </button>
               </div>
-            )}
-            {content}
-          </main>
 
-          <Toaster />
-          {detailEntry && (
-            // Keyed: a different entry is a fresh panel, not this one with stale fields
-            <TaskDetail
-              key={detailEntry._id}
-              entry={detailEntry}
-              today={today}
-              onClose={closeDetail}
-              onOpenEntry={openDetail}
-            />
-          )}
-          {showHelp && <ShortcutsHelp onClose={() => setShowHelp(false)} />}
-          {showAbout && <About update={update} onClose={() => setShowAbout(false)} />}
-        </div>
-      </FamiliesContext.Provider>
-    </TagColorsContext.Provider>
+              <nav className="view-nav" aria-label="Views">
+                {VIEWS.map((view, i) => (
+                  <a
+                    key={view}
+                    href={routeHash(defaultRoute(view))}
+                    aria-current={route.view === view ? 'page' : undefined}
+                    title={`${VIEW_META[view].label}${pending(view) > 0 ? ` · ${pendingLabel(view, pending(view))}` : ''} (${i + 1})`}
+                    onClick={(e) => {
+                      // Leave "open in new tab" and friends to the browser
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+                      e.preventDefault()
+                      goToView(view)
+                    }}
+                  >
+                    <span className="view-nav-icon">
+                      {VIEW_META[view].icon}
+                      {pending(view) > 0 && (
+                        <span className="view-nav-badge" aria-hidden="true">
+                          {pending(view) > 99 ? '99+' : pending(view)}
+                        </span>
+                      )}
+                    </span>
+                    <span>{VIEW_META[view].label}</span>
+                    {/* The badge is decoration; this says the same in words */}
+                    {pending(view) > 0 && <span className="visually-hidden">, {pendingLabel(view, pending(view))}</span>}
+                  </a>
+                ))}
+              </nav>
+
+              <div className="app-bar-end">
+                {leftBehind > 0 && (
+                  <a
+                    className="catchup-pill"
+                    href={routeHash({ view: 'catchup' })}
+                    aria-current={route.view === 'catchup' ? 'page' : undefined}
+                    aria-label={`Catch up: ${leftBehind} open ${leftBehind === 1 ? 'task' : 'tasks'} left behind`}
+                    title={`${leftBehind} open ${leftBehind === 1 ? 'task' : 'tasks'} left behind — catch up`}
+                  >
+                    <CatchUpIcon />
+                    {leftBehind}
+                  </a>
+                )}
+                <SyncIndicator />
+                <button
+                  type="button"
+                  className="help-btn"
+                  onClick={() => setShowHelp(true)}
+                  aria-label="Keyboard shortcuts"
+                  title="Keyboard shortcuts (?)"
+                >
+                  ?
+                </button>
+              </div>
+            </header>
+
+            <main
+              className="app-main"
+              onTouchStart={onTouchStart}
+              onTouchEnd={onTouchEnd}
+            >
+              {update.available && !updateSnoozed && (
+                <div className="update-banner" role="status">
+                  <span>A new version of BuJo is ready.</span>
+                  <button type="button" className="update-banner-apply" onClick={update.apply} disabled={update.applying}>
+                    {update.applying ? 'Updating…' : 'Update'}
+                  </button>
+                  <button type="button" className="update-banner-later" onClick={() => setUpdateSnoozed(true)}>
+                    Later
+                  </button>
+                </div>
+              )}
+              {content}
+            </main>
+
+            <Toaster />
+            {detailEntry && (
+              // Keyed: a different entry is a fresh panel, not this one with stale fields
+              <TaskDetail
+                key={detailEntry._id}
+                entry={detailEntry}
+                today={today}
+                onClose={closeDetail}
+                onOpenEntry={openDetail}
+              />
+            )}
+            {showHelp && <ShortcutsHelp onClose={() => setShowHelp(false)} />}
+            {showAbout && <About update={update} onClose={() => setShowAbout(false)} />}
+          </div>
+        </FamiliesContext.Provider>
+      </TagColorsContext.Provider>
+    </TodayContext.Provider>
   )
 }

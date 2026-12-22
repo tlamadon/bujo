@@ -1,7 +1,8 @@
 import { carryForwardDate, dateKind, isDayDate, isMonthKey } from './dates'
 import { AmbiguousError, InvalidError, NotFoundError, isConflict, isMissing } from './errors'
 import { isTaskLike } from './family'
-import { idTail, makeGhostId, makeId, refOf, withDate } from './ids'
+import { EVERY_DAY } from './habits'
+import { idTail, makeGhostId, makeHabitCheckId, makeHabitId, makeId, refOf, withDate } from './ids'
 import { DEFAULT_TAG_COLORS, makeTagId, parseTags } from './tags'
 import {
   UNSCHEDULED,
@@ -13,6 +14,8 @@ import {
   type DbWriteResult,
   type DisplayEntry,
   type GhostEntry,
+  type HabitCheck,
+  type HabitDoc,
   type StoredDoc,
   type TagDoc,
 } from './types'
@@ -709,6 +712,121 @@ export function createBujo(db: BujoDb, options: BujoOptions = {}) {
     return written.filter((r) => !r.error).length
   }
 
+  // ─── Habits ──────────────────────────────────────────────────────
+
+  function checkHabitDays(days: number[]): number[] {
+    const clean = [...new Set(days)].sort((a, b) => a - b)
+    if (clean.length === 0) throw new InvalidError('A habit needs at least one day of the week')
+    if (clean.some((d) => !Number.isInteger(d) || d < 1 || d > 7)) {
+      throw new InvalidError('Days of the week are numbered 1 (Monday) to 7 (Sunday)')
+    }
+    return clean
+  }
+
+  /** Every habit, stopped ones included, oldest first. */
+  async function getHabits(): Promise<HabitDoc[]> {
+    const docs = await rangeDocs('habit:', 'habit:\ufff0')
+    return docs.filter((d): d is HabitDoc => d.type === 'habit').sort((a, b) => a.createdAt - b.createdAt)
+  }
+
+  /** Start a habit on `start`, for every day or for the given ISO weekdays. */
+  async function addHabit(body: string, fields: { start: string; days?: number[] }): Promise<HabitDoc> {
+    const text = body.trim()
+    if (!text) throw new InvalidError('Habit text cannot be empty')
+    if (!isDayDate(fields.start)) throw new InvalidError(`Invalid date "${fields.start}"`)
+    const createdAt = now()
+    const habit: HabitDoc = stamp({
+      _id: makeHabitId(createdAt),
+      type: 'habit',
+      body: text,
+      days: checkHabitDays(fields.days ?? EVERY_DAY),
+      start: fields.start,
+      createdAt,
+    })
+    const res = await db.put(habit)
+    return { ...habit, _rev: res.rev }
+  }
+
+  /**
+   * Change a habit: its text, its days, or its last day (`end: null` takes a
+   * stopped habit up again). `habit` may be stale: the change is applied to
+   * what is stored now.
+   */
+  async function updateHabit(
+    habit: HabitDoc,
+    fields: { body?: string; days?: number[]; end?: string | null },
+  ): Promise<HabitDoc> {
+    for (let attempt = 0; ; attempt++) {
+      const current = await getOrNull(habit._id)
+      if (current?.type !== 'habit') throw new NotFoundError('This habit no longer exists')
+      const next: HabitDoc = { ...current }
+      if (fields.body !== undefined) {
+        const text = fields.body.trim()
+        if (!text) throw new InvalidError('Habit text cannot be empty')
+        next.body = text
+      }
+      if (fields.days !== undefined) next.days = checkHabitDays(fields.days)
+      if (fields.end === null) delete next.end
+      else if (fields.end !== undefined) {
+        if (!isDayDate(fields.end)) throw new InvalidError(`Invalid date "${fields.end}"`)
+        next.end = fields.end
+      }
+      try {
+        const res = await db.put(stamp(next))
+        return { ...next, _rev: res.rev }
+      } catch (err) {
+        if (!isConflict(err) || attempt >= MAX_RETRIES) throw err
+      }
+    }
+  }
+
+  /** The days in [startDate, endDate] on which habits were done. */
+  async function getHabitChecks(startDate: string, endDate: string): Promise<HabitCheck[]> {
+    const docs = await rangeDocs(`check:${startDate}:`, `check:${endDate}:\ufff0`)
+    return docs.filter((d): d is HabitCheck => d.type === 'habitcheck')
+  }
+
+  /**
+   * Record that a habit was done on a day, or take that back. Doing either
+   * twice, or from two devices at once, comes to the same thing.
+   */
+  async function setHabitDone(habit: HabitDoc, date: string, done: boolean): Promise<void> {
+    if (!isDayDate(date)) throw new InvalidError(`Invalid date "${date}"`)
+    const id = makeHabitCheckId(date, habit._id)
+    if (done) {
+      const check: HabitCheck = { _id: id, type: 'habitcheck', date, habit: idTail(habit._id) }
+      try {
+        await db.put(stamp(check))
+      } catch (err) {
+        // Already recorded
+        if (!isConflict(err)) throw err
+      }
+      return
+    }
+    for (let attempt = 0; ; attempt++) {
+      const existing = await getOrNull(id)
+      if (!existing) return
+      try {
+        await db.remove(id, existing._rev!)
+        return
+      } catch (err) {
+        if (isMissing(err)) return
+        if (!isConflict(err) || attempt >= MAX_RETRIES) throw err
+      }
+    }
+  }
+
+  /** Delete a habit and every day recorded for it. */
+  async function deleteHabit(habit: HabitDoc): Promise<void> {
+    const tail = idTail(habit._id)
+    const checks = (await rangeDocs('check:', 'check:\ufff0')).filter(
+      (d): d is HabitCheck => d.type === 'habitcheck' && d.habit === tail,
+    )
+    if (checks.length > 0) await db.bulkDocs(checks.map((c) => ({ ...c, _deleted: true })))
+    const current = await getOrNull(habit._id)
+    if (current) await db.remove(current._id, current._rev!)
+  }
+
   /** Open tasks rescheduled at least `minMoves` times, most-moved first. */
   async function getStaleTasks(minMoves = 3): Promise<BujoEntry[]> {
     const entries = await getAllEntries()
@@ -744,6 +862,12 @@ export function createBujo(db: BujoDb, options: BujoOptions = {}) {
     getMonthScheduledEntries,
     getOverdueTasks,
     migrateOpenTasks,
+    getHabits,
+    addHabit,
+    updateHabit,
+    deleteHabit,
+    getHabitChecks,
+    setHabitDone,
     getStaleTasks,
   }
 }
