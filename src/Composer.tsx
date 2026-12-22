@@ -25,6 +25,11 @@ interface Props {
   withKind?: boolean
   /** Where an entry goes when its text names no date */
   defaultDate: string
+  /**
+   * A view that has its own ways to add things, and this box only for the
+   * "+" of the phone's tab bar (and the N key): no button of its own.
+   */
+  barOnly?: boolean
   onAdd: (entry: NewEntry) => Promise<unknown>
 }
 
@@ -40,14 +45,17 @@ function sayDate(date: string, today: string): string {
  * Adding an entry to a list: a "+" button, which opens the form. The form is
  * not left on screen when there is nothing to add; once open it stays for as
  * many entries as are typed, and goes when it is left empty, or on Escape.
- * Both stick to the bottom of the screen, so adding never means scrolling
+ * It sticks to the bottom of the screen, so adding never means scrolling
  * past a long day first.
+ *
+ * On a phone the button is not this one but the "+" of the tab bar, which
+ * asks for the box of the view on screen (see compose.ts).
  *
  * A date or a time at the end of the text is read ("call the bank tomorrow",
  * "dentist fri 14:30"), said back under the box while typing, and can be
  * turned down there when it was not meant as one.
  */
-export default function Composer({ placeholder, withKind = false, defaultDate, onAdd }: Props) {
+export default function Composer({ placeholder, withKind = false, defaultDate, barOnly = false, onAdd }: Props) {
   const today = useContext(TodayContext)
   const [body, setBody] = useState('')
   const [status, setStatus] = useState<BujoStatus>('task')
@@ -97,7 +105,13 @@ export default function Composer({ placeholder, withKind = false, defaultDate, o
   if (!open) {
     const label = placeholder.replace(/…$/, '')
     return (
-      <button type="button" className="compose-btn" onClick={openForm} aria-label={label} title={`${label} (N)`}>
+      <button
+        type="button"
+        className={`compose-btn ${barOnly ? 'compose-btn-bar-only' : ''}`}
+        onClick={openForm}
+        aria-label={label}
+        title={`${label} (N)`}
+      >
         <Plus />
         <span>{label}</span>
       </button>

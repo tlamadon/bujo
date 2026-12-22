@@ -1,7 +1,12 @@
 /* Mobile first: the base rules are the phone layout. Wider screens are
    handled at 768px (top navigation, side panel) and 1024px (week as seven
    columns, month as a full calendar). Rules under `pointer: fine` tighten
-   controls that only need to be finger-sized on touch screens. */
+   controls that only need to be finger-sized on touch screens.
+
+   A phone has two bars and no more. At the top, the heading of the view on
+   screen (which day, with previous and next) and, beside it, the state of
+   things: tasks left behind, sync. At the bottom, under the thumb, the views
+   and the "+" for a new entry. */
 
 /* ─── App shell ─────────────────────────────────────── */
 .app {
@@ -17,10 +22,25 @@
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: calc(0.4rem + var(--safe-top)) max(1rem, var(--safe-right)) 0.4rem max(1rem, var(--safe-left));
+  gap: 0.25rem;
+  padding: calc(0.4rem + var(--safe-top)) max(0.5rem, var(--safe-right)) 0.4rem max(0.5rem, var(--safe-left));
   background: var(--bg);
   border-bottom: 1px solid var(--border);
+}
+
+/* The heading of the view on screen, put here by the view (see BarHeading).
+   Only on a phone: wider screens have the room to leave it in the page. */
+.app-bar-slot {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.25rem;
+  display: flex;
+  align-items: center;
+}
+
+.app-bar-slot > * {
+  flex: 1;
+  min-width: 0;
 }
 
 .app-title {
@@ -35,7 +55,9 @@
 }
 
 .app-brand {
-  display: flex;
+  /* Not on a phone: the bar is the view's heading there. (The way to "about
+     and updates" is then in the sync details.) */
+  display: none;
   align-items: baseline;
   gap: 0.1rem;
   white-space: nowrap;
@@ -133,10 +155,11 @@
 }
 
 .app-bar-end {
+  flex: none;
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem;
   min-height: 2.25rem;
 }
 
@@ -164,7 +187,7 @@
   max-width: 45rem;
   margin: 0 auto;
   /* Clear the tab bar fixed to the bottom of the screen */
-  padding: 1rem max(1rem, var(--safe-right)) calc(var(--tabbar-h) + var(--safe-bottom) + 0.5rem)
+  padding: 0.85rem max(1rem, var(--safe-right)) calc(var(--tabbar-h) + var(--safe-bottom) + 0.5rem)
     max(1rem, var(--safe-left));
   display: flex;
   flex-direction: column;
@@ -188,7 +211,8 @@
   bottom: 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  align-items: center;
   padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
   background: var(--surface);
   border-top: 1px solid var(--border);
@@ -214,6 +238,31 @@
 
 .view-nav a:focus-visible {
   outline-offset: -3px;
+}
+
+/* A new entry, in whatever view is on screen: the one thing in the bar that
+   is not a place to go, so it does not look like one. */
+.view-nav-add {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  margin: 0 0.6rem 0 0.3rem;
+  padding: 0;
+  background: var(--success);
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.view-nav-add:hover {
+  background: var(--success-hover);
+}
+
+.view-nav-add svg {
+  width: 22px;
+  height: 22px;
 }
 
 /* How much is still to do there: a small number at the corner of the icon.
@@ -268,9 +317,12 @@
 
 /* The indicator is a button: it opens what is going on, and what to do */
 .sync-status-btn {
+  position: relative;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.35rem;
+  min-width: 2.25rem;
   min-height: 2.25rem;
   padding: 0 0.6rem;
   background: none;
@@ -288,6 +340,54 @@
 .sync-denied .sync-status-btn {
   border-color: var(--danger);
   color: var(--danger);
+  font-weight: 600;
+}
+
+/* On a phone the dot says it, unless there is something to be read: the bar
+   is the view's heading, and "Synced" is not news. */
+.sync-label {
+  display: none;
+}
+
+.sync-error .sync-label,
+.sync-denied .sync-label {
+  display: inline;
+}
+
+/* A new version is ready: a mark on the dot, where the version itself (which
+   carries the mark on a wider screen) is not shown */
+.sync-indicator.has-update .sync-status-btn::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 0.7rem);
+  left: calc(50% + 0.25rem);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.sync-details-about {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  margin-top: 0.75rem;
+  padding: 0.5rem 0 0;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--text-faint);
+  font-size: 0.8rem;
+  text-align: left;
+}
+
+.sync-details-about:hover {
+  color: var(--text);
+}
+
+.sync-details-about.has-update {
+  color: var(--accent-text);
   font-weight: 600;
 }
 
@@ -367,7 +467,6 @@
 .sync-reauth-btn {
   min-height: 2rem;
   padding: 0 0.7rem;
-  margin-left: 0.25rem;
   background: var(--accent-strong);
   color: var(--on-accent);
   border: none;
@@ -552,19 +651,93 @@
   background: var(--surface-2);
 }
 
-/* ─── Headers of the undated views ──────────────────── */
-.view-header {
-  margin-bottom: 1rem;
-  text-align: center;
+/* The full title, or a shorter one where it would not fit (see below) */
+.period-title-short {
+  display: none;
 }
 
-.view-header h2 {
+/* In the app bar, on a phone: one line of title and one under it, between
+   two arrows that need no frame there */
+.app-bar-slot .period-header {
+  gap: 0.1rem;
   margin: 0;
-  font-size: 1.25rem;
 }
 
-.view-header p {
-  margin: 0.25rem 0 0;
+.app-bar-slot .icon-btn {
+  width: 2.5rem;
+  border-color: transparent;
+}
+
+.app-bar-slot .period-center {
+  container-type: inline-size;
+}
+
+.app-bar-slot .period-title {
+  font-size: 1.05rem;
+}
+
+.app-bar-slot .date-jump {
+  display: block;
+}
+
+.app-bar-slot .date-jump-btn {
+  min-height: 1.75rem;
+  padding: 0 0.4rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* "Wednesday, September 30" needs about this much; with less, "Wed, Sep 30" */
+@container (max-width: 13.5rem) {
+  .period-title-long {
+    display: none;
+  }
+
+  .period-title-short {
+    display: inline;
+  }
+}
+
+.app-bar-slot .period-sub {
+  min-height: 1.5rem;
+  margin: 0;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+/* With the way back to now beside it, there is room for one thing less */
+.app-bar-slot .period-sub:has(.today-btn) .period-detail {
+  display: none;
+}
+
+/* …and on the narrowest screens, only for the way back itself */
+@container (max-width: 9.5rem) {
+  .period-sub:has(.today-btn) .period-when {
+    display: none;
+  }
+}
+
+.app-bar-slot .today-btn {
+  min-height: 1.4rem;
+  padding: 0 0.55rem;
+  font-size: 0.72rem;
+}
+
+/* ─── Headings of the undated views ─────────────────── */
+/* The title: in the app bar on a phone, above the page on a wider screen */
+.view-title {
+  margin: 0;
+  padding: 0 0.5rem;
+  font-size: 1.15rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* What the view is, in a line, at the top of the page */
+.view-intro {
+  margin: 0 0 0.85rem;
   font-size: 0.85rem;
   color: var(--text-muted);
 }
@@ -609,8 +782,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  min-height: 2.25rem;
-  padding: 0 0.65rem;
+  position: relative;
+  min-height: 2rem;
+  padding: 0 0.6rem;
   border: 1px solid var(--priority);
   border-radius: 999px;
   color: var(--priority);
@@ -618,6 +792,13 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-decoration: none;
+}
+
+/* A small pill with a finger-sized target around it */
+.catchup-pill::after {
+  content: '';
+  position: absolute;
+  inset: -0.4rem -0.1rem;
 }
 
 .catchup-pill:hover,
@@ -1166,37 +1347,10 @@ button.tag-pill:hover {
 }
 
 /* ─── New entry form ────────────────────────────────── */
-/* What opens it: a round "+" in reach of the thumb, stuck to the bottom of
-   the screen. (On a wide screen: a plain button after the list, see below.) */
+/* What opens it. On a phone that is the "+" of the tab bar (.view-nav-add),
+   and this button is not shown; on a wider screen it is a plain button after
+   the list (see below). */
 .compose-btn {
-  position: sticky;
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 0.75rem);
-  z-index: 10;
-  align-self: flex-end;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  margin-top: auto;
-  padding: 0;
-  background: var(--success);
-  border: none;
-  border-radius: 50%;
-  color: #fff;
-  box-shadow: var(--shadow);
-}
-
-.compose-btn:hover {
-  background: var(--success-hover);
-}
-
-.compose-btn svg {
-  width: 22px;
-  height: 22px;
-}
-
-.compose-btn span {
   display: none;
 }
 
@@ -1871,6 +2025,16 @@ button.habit-cal-day:hover {
   margin-bottom: 0.75rem;
 }
 
+/* In the app bar, on a phone */
+.app-bar-slot .tag-detail-header {
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.app-bar-slot .tag-color-btn {
+  margin-right: 0;
+}
+
 .tag-pill-large {
   margin: 0;
   min-width: 0;
@@ -2205,13 +2369,18 @@ kbd {
   position: fixed;
   left: 0;
   right: 0;
-  /* Above the tab bar and the new-entry button or form */
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 4.75rem);
+  /* Above the tab bar */
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 0.75rem);
   z-index: 40;
   display: flex;
   justify-content: center;
   padding: 0 1rem;
   pointer-events: none;
+}
+
+/* …and above the new-entry form, while it is open */
+.app:has(.composer) .toast-region {
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 4.75rem);
 }
 
 .toast {
@@ -2259,18 +2428,20 @@ kbd {
     padding: 0 0.75rem;
   }
 
-  .period-title {
-    font-size: 1.1rem;
+  .view-nav-add {
+    margin: 0 0.4rem 0 0.15rem;
   }
 
-  .sync-label {
-    display: none;
+  .app-bar-slot .icon-btn {
+    width: 2.1rem;
   }
 
-  .sync-auth-required .sync-label,
-  .sync-error .sync-label,
-  .sync-denied .sync-label {
-    display: inline;
+  .app-bar-slot .period-title {
+    font-size: 0.95rem;
+  }
+
+  .app-bar-slot .date-jump-btn {
+    padding: 0 0.1rem;
   }
 }
 
@@ -2286,8 +2457,7 @@ kbd {
   .closed-toggle,
   .update-banner button,
   .migrate-banner a,
-  .sync-status-btn,
-  .catchup-pill {
+  .sync-status-btn {
     min-height: var(--tap);
   }
 }
@@ -2350,8 +2520,43 @@ kbd {
 @media (min-width: 768px) {
   .app-bar {
     gap: 1.5rem;
-    padding-top: calc(0.5rem + var(--safe-top));
-    padding-bottom: 0.5rem;
+    padding: calc(0.5rem + var(--safe-top)) max(1rem, var(--safe-right)) 0.5rem max(1rem, var(--safe-left));
+  }
+
+  .app-brand {
+    display: flex;
+  }
+
+  /* Headings stay in the page */
+  .app-bar-slot {
+    display: none;
+  }
+
+  .app-bar-end {
+    gap: 0.5rem;
+  }
+
+  .sync-label {
+    display: inline;
+  }
+
+  .sync-indicator.has-update .sync-status-btn::after {
+    display: none;
+  }
+
+  .sync-reauth-btn {
+    margin-left: 0.25rem;
+  }
+
+  .view-title {
+    padding: 0;
+    font-size: 1.25rem;
+    text-align: center;
+  }
+
+  .view-intro {
+    margin: 0.25rem 0 1rem;
+    text-align: center;
   }
 
   .view-nav {
@@ -2391,6 +2596,10 @@ kbd {
     outline-offset: 2px;
   }
 
+  .view-nav-add {
+    display: none;
+  }
+
   .app-main {
     padding-top: 1.5rem;
     padding-bottom: 2rem;
@@ -2405,12 +2614,11 @@ kbd {
 
   /* …and what opens it is a plain button in the same place */
   .compose-btn {
-    position: static;
     align-self: flex-start;
+    flex: none;
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    width: auto;
     height: 2.5rem;
     margin-top: 0.75rem;
     padding: 0 0.9rem 0 0.7rem;
@@ -2419,7 +2627,12 @@ kbd {
     border-radius: 8px;
     color: var(--text-muted);
     font-size: 0.9rem;
-    box-shadow: none;
+  }
+
+  /* Not in the views that add from each of their sections: the box is still
+     a key away there (N) */
+  .compose-btn-bar-only {
+    display: none;
   }
 
   .compose-btn:hover {
@@ -2432,11 +2645,8 @@ kbd {
     height: 16px;
   }
 
-  .compose-btn span {
-    display: inline;
-  }
-
-  .toast-region {
+  .toast-region,
+  .app:has(.composer) .toast-region {
     bottom: 5rem;
   }
 

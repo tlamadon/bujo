@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { addEntry, isClosed, UNSCHEDULED, type BujoEntry } from './db'
+import BarHeading from './BarHeading'
 import ClosedToggle from './ClosedToggle'
 import Composer from './Composer'
 import EntryRow from './EntryRow'
@@ -58,10 +59,10 @@ export default function FutureLog({ onOpenDetail, onTagClick }: Props) {
 
   return (
     <div className="future-log">
-      <header className="view-header">
-        <h2>Future</h2>
-        <p>Not on a day yet. Open an entry's details to schedule it.</p>
-      </header>
+      <BarHeading>
+        <h2 className="view-title">Future</h2>
+      </BarHeading>
+      <p className="view-intro">Not on a day yet. Open an entry's details to schedule it.</p>
 
       <section className="future-group">
         <h3>Someday</h3>

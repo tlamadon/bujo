@@ -1,8 +1,9 @@
-// Asking for the new-entry box from elsewhere in the app (the N key).
+// Asking for the new-entry box from elsewhere in the app: the N key, and the
+// "+" of the phone's tab bar.
 
 const COMPOSE_EVENT = 'bujo:compose'
 
-/** Open the new-entry box of the view on screen, if it has one. */
+/** Open the new-entry box of the view on screen. */
 export function requestCompose(): void {
   window.dispatchEvent(new Event(COMPOSE_EVENT))
 }

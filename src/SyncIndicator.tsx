@@ -48,7 +48,14 @@ function formatTime(ms: number): string {
   return new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
 }
 
-function SyncDetails({ status, onClose }: { status: SyncStatus; onClose: () => void }) {
+interface DetailsProps {
+  status: SyncStatus
+  updateAvailable: boolean
+  onAbout: () => void
+  onClose: () => void
+}
+
+function SyncDetails({ status, updateAvailable, onAbout, onClose }: DetailsProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [copied, setCopied] = useState(false)
   const { state, problem, lastSyncedAt } = status
@@ -128,26 +135,37 @@ function SyncDetails({ status, onClose }: { status: SyncStatus; onClose: () => v
             </button>
           </details>
         )}
+
+        {/* The way to "about and updates" where the bar has no room for the app's name: a phone */}
+        <button type="button" className={`sync-details-about ${updateAvailable ? 'has-update' : ''}`} onClick={onAbout}>
+          BuJo v{__APP_VERSION__} · {updateAvailable ? 'A new version is ready' : 'About and updates'}
+        </button>
       </div>
     </dialog>
   )
 }
 
+interface Props {
+  /** A new version of the app is waiting: said in the details, and by a mark on the indicator */
+  updateAvailable: boolean
+  onAbout: () => void
+}
+
 /** The sync state in the app bar. Tap it for what is going on, and what to do about it. */
-export default function SyncIndicator() {
+export default function SyncIndicator({ updateAvailable, onAbout }: Props) {
   const status = useSyncStatus()
   const [open, setOpen] = useState(false)
   const { state, problem } = status
 
   return (
     <>
-      <div className={`sync-indicator sync-${state}`}>
+      <div className={`sync-indicator sync-${state} ${updateAvailable ? 'has-update' : ''}`}>
         <button
           type="button"
           className="sync-status-btn"
           onClick={() => setOpen(true)}
           title={problem?.summary ?? PLAIN[state]}
-          aria-label={`Sync: ${LABELS[state]}. Show details`}
+          aria-label={`Sync: ${LABELS[state]}${updateAvailable ? '. A new version is ready' : ''}. Show details`}
         >
           <span className="sync-dot" />
           <span className="sync-label">{LABELS[state]}</span>
@@ -158,7 +176,17 @@ export default function SyncIndicator() {
           </button>
         )}
       </div>
-      {open && <SyncDetails status={status} onClose={() => setOpen(false)} />}
+      {open && (
+        <SyncDetails
+          status={status}
+          updateAvailable={updateAvailable}
+          onAbout={() => {
+            setOpen(false)
+            onAbout()
+          }}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   )
 }

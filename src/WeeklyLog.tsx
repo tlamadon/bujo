@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { addEntry, addWeeks, isoWeekKey, weekDays, type BujoEntry, type DisplayEntry } from './db'
 import EntryRow from './EntryRow'
-import { formatDayShort, formatWeekRange, formatWeekday } from './format'
+import { formatDayShort, formatWeekRange, formatWeekRangeShort, formatWeekday } from './format'
 import GhostRow from './GhostRow'
 import { useEntriesForDateRange } from './hooks'
 import { Plus } from './Icons'
@@ -48,7 +48,9 @@ export default function WeeklyLog({ week, today, onOpenDetail, onTagClick }: Pro
     <div className="weekly-log">
       <PeriodHeader
         title={formatWeekRange(week)}
-        relative={`${relativeWeekLabel(week, today)} · ${week.slice(5)}`}
+        titleShort={formatWeekRangeShort(week, today)}
+        relative={relativeWeekLabel(week, today)}
+        detail={week.slice(5)}
         unit="week"
         isCurrent={week === isoWeekKey(today)}
         pickerValue={days[0]}

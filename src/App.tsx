@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import About from './About'
+import { AppBarSlotContext } from './appBar'
 import { useAppUpdate } from './appUpdate'
 import { requestCompose } from './compose'
+import Composer, { type NewEntry } from './Composer'
 import DailyLog from './DailyLog'
 import WeeklyLog from './WeeklyLog'
 import MonthlyLog from './MonthlyLog'
@@ -12,10 +14,18 @@ import TaskDetail from './TaskDetail'
 import ShortcutsHelp from './ShortcutsHelp'
 import SyncIndicator from './SyncIndicator'
 import Toaster from './Toaster'
-import { CatchUpIcon, DayIcon, FutureIcon, MonthIcon, TagIcon, WeekIcon } from './Icons'
+import { CatchUpIcon, DayIcon, FutureIcon, MonthIcon, Plus, TagIcon, WeekIcon } from './Icons'
 import { FamiliesContext } from './families'
 import { useAllEntries, useTags } from './hooks'
-import { carryForwardDate, familyIndex, isoWeekKey, monthKey, upgradeStoredEntries, type BujoEntry } from './db'
+import {
+  addEntry,
+  carryForwardDate,
+  familyIndex,
+  isoWeekKey,
+  monthKey,
+  upgradeStoredEntries,
+  type BujoEntry,
+} from './db'
 import {
   defaultRoute,
   KEEPS_NO_HISTORY,
@@ -52,6 +62,8 @@ const SWIPE_MAX_MS = 600
 /** Touches starting this close to a screen edge belong to the browser's own back gesture, where it has one */
 const SWIPE_EDGE_PX = KEEPS_NO_HISTORY ? 0 : 24
 
+const addNewEntry = ({ status, body, date, time }: NewEntry) => addEntry(date, status, body, time ? { time } : {})
+
 function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
 }
@@ -65,6 +77,8 @@ export default function App() {
   const update = useAppUpdate()
   // "Later" puts the notice away until the app is next opened
   const [updateSnoozed, setUpdateSnoozed] = useState(false)
+  // Where the app bar shows the heading of the view on screen, on a phone
+  const [barSlot, setBarSlot] = useState<HTMLElement | null>(null)
 
   const tags = useTags()
   const tagColors = useMemo(() => new Map((tags ?? []).map((t) => [t.name, t.color])), [tags])
@@ -263,6 +277,39 @@ export default function App() {
       break
   }
 
+  // The "+" of the phone's tab bar opens the new-entry box of the view on
+  // screen. Views with none of their own (they add from each section, or not
+  // at all) get one here, so that it always has something to open.
+  let composer: ReactNode = null
+  switch (route.view) {
+    case 'weekly':
+      composer = (
+        <Composer
+          barOnly
+          placeholder="New task for the week…"
+          defaultDate={route.week ?? isoWeekKey(today)}
+          onAdd={addNewEntry}
+        />
+      )
+      break
+    case 'monthly':
+      composer = (
+        <Composer
+          barOnly
+          placeholder="New task for the month…"
+          defaultDate={route.month ?? monthKey(today)}
+          onAdd={addNewEntry}
+        />
+      )
+      break
+    case 'tags':
+    case 'catchup':
+      // (A tag's own page has its box, which adds to the tag)
+      if (route.view === 'tags' && route.tag) break
+      composer = <Composer barOnly withKind placeholder="New entry for today…" defaultDate={today} onAdd={addNewEntry} />
+      break
+  }
+
   return (
     <TodayContext.Provider value={today}>
       <TagColorsContext.Provider value={tagColors}>
@@ -311,7 +358,22 @@ export default function App() {
                     {pending(view) > 0 && <span className="visually-hidden">, {pendingLabel(view, pending(view))}</span>}
                   </a>
                 ))}
+                {/* On a phone, where this is the tab bar: the new-entry box of the view on screen */}
+                <button
+                  type="button"
+                  className="view-nav-add"
+                  // The focus stays where it is, so a box already open is not taken for left
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={requestCompose}
+                  aria-label="New entry"
+                  title="New entry (N)"
+                >
+                  <Plus />
+                </button>
               </nav>
+
+              {/* On a phone: the heading of the view on screen (see BarHeading) */}
+              <div className="app-bar-slot" ref={setBarSlot} />
 
               <div className="app-bar-end">
                 {leftBehind > 0 && (
@@ -326,7 +388,7 @@ export default function App() {
                     {leftBehind}
                   </a>
                 )}
-                <SyncIndicator />
+                <SyncIndicator updateAvailable={update.available} onAbout={() => setShowAbout(true)} />
                 <button
                   type="button"
                   className="help-btn"
@@ -355,7 +417,8 @@ export default function App() {
                   </button>
                 </div>
               )}
-              {content}
+              <AppBarSlotContext.Provider value={barSlot}>{content}</AppBarSlotContext.Provider>
+              {composer}
             </main>
 
             <Toaster />

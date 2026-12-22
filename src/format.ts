@@ -27,6 +27,17 @@ export function formatDayLong(day: string, today: string): string {
   }).format(parseDate(day))
 }
 
+/** "Sun, Nov 22": the same day where there is less room — with the year when it is not `today`'s. */
+export function formatDayMedium(day: string, today: string): string {
+  const sameYear = day.slice(0, 4) === today.slice(0, 4)
+  return fmt({
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  }).format(parseDate(day))
+}
+
 /** "Nov 22" */
 export function formatDayShort(day: string): string {
   return fmt({ month: 'short', day: 'numeric' }).format(parseDate(day))
@@ -51,6 +62,14 @@ export function formatMonth(month: string): string {
 export function formatWeekRange(week: string): string {
   const start = weekStart(week)
   const f = fmt({ month: 'short', day: 'numeric', year: 'numeric' })
+  return f.formatRange(parseDate(start), parseDate(addDays(start, 6)))
+}
+
+/** "Nov 16 – 22": the same week where there is less room — with the year when it is not `today`'s. */
+export function formatWeekRangeShort(week: string, today: string): string {
+  const start = weekStart(week)
+  const sameYear = start.slice(0, 4) === today.slice(0, 4)
+  const f = fmt({ month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) })
   return f.formatRange(parseDate(start), parseDate(addDays(start, 6)))
 }
 

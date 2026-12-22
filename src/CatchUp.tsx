@@ -15,6 +15,7 @@ import {
   weekStart,
   type BujoEntry,
 } from './db'
+import BarHeading from './BarHeading'
 import { closeWithUndo, migrateWithUndo, rescheduleWithUndo } from './entryActions'
 import { FamiliesContext } from './families'
 import { formatDateValue, formatDayLong, formatWeekday } from './format'
@@ -175,16 +176,16 @@ export default function CatchUp({ today, onOpenDetail, onTagClick }: Props) {
 
   return (
     <div className="catchup">
-      <header className="view-header">
-        <h2>Catch up</h2>
-        <p>
-          {tasks === undefined
-            ? ' '
-            : tasks.length === 0
-              ? 'Nothing was left behind.'
-              : `${tasks.length} open ${tasks.length === 1 ? 'task' : 'tasks'} left behind. Decide each one: when, done, or drop.`}
-        </p>
-      </header>
+      <BarHeading>
+        <h2 className="view-title">Catch up</h2>
+      </BarHeading>
+      <p className="view-intro">
+        {tasks === undefined
+          ? ' '
+          : tasks.length === 0
+            ? 'Nothing was left behind.'
+            : `${tasks.length} open ${tasks.length === 1 ? 'task' : 'tasks'} left behind. Decide each one: when, done, or drop.`}
+      </p>
 
       {tasks === undefined ? (
         <p className="loading">Loading…</p>

@@ -1,7 +1,7 @@
 import { addDays, addEntry, type BujoEntry } from './db'
 import Composer from './Composer'
 import EntryRow from './EntryRow'
-import { formatDayLong } from './format'
+import { formatDayLong, formatDayMedium } from './format'
 import GhostRow from './GhostRow'
 import HabitStrip from './HabitStrip'
 import { useEntriesForDate, useOverdueCount } from './hooks'
@@ -33,6 +33,7 @@ export default function DailyLog({ date, today, onOpenDetail, onTagClick }: Prop
     <div className="daily-log">
       <PeriodHeader
         title={formatDayLong(date, today)}
+        titleShort={formatDayMedium(date, today)}
         relative={relativeDayLabel(date, today)}
         unit="day"
         isCurrent={date === today}

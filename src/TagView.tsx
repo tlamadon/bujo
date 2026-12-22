@@ -1,5 +1,6 @@
 import { useContext, useMemo, useState } from 'react'
 import { addEntry, isClosed, setTagColor, UNSCHEDULED, type BujoEntry } from './db'
+import BarHeading from './BarHeading'
 import ClosedToggle from './ClosedToggle'
 import Composer, { type NewEntry } from './Composer'
 import EntryRow from './EntryRow'
@@ -61,33 +62,35 @@ function TagDetail({ tagName, onOpenDetail, onTagClick }: TagDetailProps) {
 
   return (
     <div className="tag-detail">
-      <header className="tag-detail-header">
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => navigate({ view: 'tags', tag: null })}
-          aria-label="All tags"
-          title="All tags"
-        >
-          <ChevronLeft />
-        </button>
-        <h2 className="tag-pill tag-pill-large" style={{ background: color, color: readableTextColor(color) }}>
-          #{tagName}
-        </h2>
-        <span className="tag-entry-count">
-          {allEntries === undefined ? '' : `${open} open`}
-        </span>
-        <button
-          type="button"
-          className="tag-color-btn"
-          onClick={() => setShowColorPicker(!showColorPicker)}
-          aria-label="Change color"
-          aria-expanded={showColorPicker}
-          title="Change color"
-        >
-          <span style={{ background: color }} />
-        </button>
-      </header>
+      <BarHeading>
+        <div className="tag-detail-header">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => navigate({ view: 'tags', tag: null })}
+            aria-label="All tags"
+            title="All tags"
+          >
+            <ChevronLeft />
+          </button>
+          <h2 className="tag-pill tag-pill-large" style={{ background: color, color: readableTextColor(color) }}>
+            #{tagName}
+          </h2>
+          <span className="tag-entry-count">
+            {allEntries === undefined ? '' : `${open} open`}
+          </span>
+          <button
+            type="button"
+            className="tag-color-btn"
+            onClick={() => setShowColorPicker(!showColorPicker)}
+            aria-label="Change color"
+            aria-expanded={showColorPicker}
+            title="Change color"
+          >
+            <span style={{ background: color }} />
+          </button>
+        </div>
+      </BarHeading>
 
       {showColorPicker && (
         <div className="tag-color-picker" role="group" aria-label="Tag color">
@@ -160,10 +163,10 @@ export default function TagView({ tag, onOpenDetail, onTagClick }: Props) {
 
   return (
     <div className="tag-view">
-      <header className="view-header">
-        <h2>Collections</h2>
-        <p>Everything sharing a #tag, across all days.</p>
-      </header>
+      <BarHeading>
+        <h2 className="view-title">Collections</h2>
+      </BarHeading>
+      <p className="view-intro">Everything sharing a #tag, across all days.</p>
       {tags === undefined ? (
         <p className="loading">Loading…</p>
       ) : tags.length === 0 ? (
