@@ -1,7 +1,9 @@
 import { useContext, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { onComposeRequest } from './compose'
 import { dateKind, parseQuickEntry, type BujoStatus } from './db'
 import { formatDateValue, formatDayLong } from './format'
-import { Close } from './Icons'
+import { Close, Plus } from './Icons'
 import { relativeDayLabel } from './relativeLabel'
 import { navigate, routeForDate } from './router'
 import { NEW_ENTRY_STATUSES, STATUS_ICONS } from './statusMeta'
@@ -35,8 +37,11 @@ function sayDate(date: string, today: string): string {
 }
 
 /**
- * The "new entry" form at the foot of a list. It sticks to the bottom of the
- * screen so adding never means scrolling past a long day first.
+ * Adding an entry to a list: a "+" button, which opens the form. The form is
+ * not left on screen when there is nothing to add; once open it stays for as
+ * many entries as are typed, and goes when it is left empty, or on Escape.
+ * Both stick to the bottom of the screen, so adding never means scrolling
+ * past a long day first.
  *
  * A date or a time at the end of the text is read ("call the bank tomorrow",
  * "dentist fri 14:30"), said back under the box while typing, and can be
@@ -48,15 +53,26 @@ export default function Composer({ placeholder, withKind = false, defaultDate, o
   const [status, setStatus] = useState<BujoStatus>('task')
   // "Keep it as text": what looks like a date here is not one
   const [literal, setLiteral] = useState(false)
+  const [open, setOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
 
-  // Ready to type on a computer. Not on touch screens, where focusing would
-  // throw the keyboard over the page every time a view opens.
-  useEffect(() => {
-    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      inputRef.current?.focus({ preventScroll: true })
-    }
-  }, [])
+  const openForm = () => {
+    // Shown and focused in one go, inside the tap that asked for it: a phone
+    // only brings its keyboard up for a focus that comes straight from a tap.
+    flushSync(() => setOpen(true))
+    inputRef.current?.focus()
+  }
+
+  const close = () => {
+    setOpen(false)
+    setBody('')
+    setStatus('task')
+    setLiteral(false)
+  }
+
+  // The N key, from anywhere in the app
+  useEffect(() => onComposeRequest(openForm), [])
 
   const read = literal ? { body: body.trim(), date: null, time: null } : parseQuickEntry(body, today)
   const understood = read.date !== null || read.time !== null
@@ -78,12 +94,37 @@ export default function Composer({ placeholder, withKind = false, defaultDate, o
     }
   }
 
+  if (!open) {
+    const label = placeholder.replace(/…$/, '')
+    return (
+      <button type="button" className="compose-btn" onClick={openForm} aria-label={label} title={`${label} (N)`}>
+        <Plus />
+        <span>{label}</span>
+      </button>
+    )
+  }
+
   return (
     <form
+      ref={formRef}
       className="composer"
       onSubmit={(e) => {
         e.preventDefault()
         submit()
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation()
+          close()
+        }
+      }}
+      // Left with nothing typed: it is no longer wanted. (Asked a moment
+      // later, once the focus has landed wherever it was going.)
+      onBlur={() => {
+        window.setTimeout(() => {
+          const form = formRef.current
+          if (form && !form.contains(document.activeElement) && !inputRef.current?.value.trim()) close()
+        }, 0)
       }}
     >
       {understood && (

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import About from './About'
 import { useAppUpdate } from './appUpdate'
+import { requestCompose } from './compose'
 import DailyLog from './DailyLog'
 import WeeklyLog from './WeeklyLog'
 import MonthlyLog from './MonthlyLog'
@@ -185,7 +186,7 @@ export default function App() {
       } else if (e.key === 't' || e.key === 'T') {
         navigate(defaultRoute(route.view), { replace: true })
       } else if (e.key === 'n' || e.key === 'N') {
-        document.querySelector<HTMLInputElement>('[data-composer]')?.focus()
+        requestCompose()
       } else {
         return
       }

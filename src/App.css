@@ -1166,6 +1166,40 @@ button.tag-pill:hover {
 }
 
 /* ─── New entry form ────────────────────────────────── */
+/* What opens it: a round "+" in reach of the thumb, stuck to the bottom of
+   the screen. (On a wide screen: a plain button after the list, see below.) */
+.compose-btn {
+  position: sticky;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 0.75rem);
+  z-index: 10;
+  align-self: flex-end;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-top: auto;
+  padding: 0;
+  background: var(--success);
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  box-shadow: var(--shadow);
+}
+
+.compose-btn:hover {
+  background: var(--success-hover);
+}
+
+.compose-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.compose-btn span {
+  display: none;
+}
+
 .composer {
   position: sticky;
   bottom: calc(var(--tabbar-h) + var(--safe-bottom));
@@ -2171,8 +2205,8 @@ kbd {
   position: fixed;
   left: 0;
   right: 0;
-  /* Above the tab bar and the new-entry form */
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--tap) + 1.5rem);
+  /* Above the tab bar and the new-entry button or form */
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 4.75rem);
   z-index: 40;
   display: flex;
   justify-content: center;
@@ -2367,6 +2401,39 @@ kbd {
     bottom: 0;
     margin-top: 0.5rem;
     padding-bottom: 1rem;
+  }
+
+  /* …and what opens it is a plain button in the same place */
+  .compose-btn {
+    position: static;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: auto;
+    height: 2.5rem;
+    margin-top: 0.75rem;
+    padding: 0 0.9rem 0 0.7rem;
+    background: none;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    box-shadow: none;
+  }
+
+  .compose-btn:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .compose-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .compose-btn span {
+    display: inline;
   }
 
   .toast-region {

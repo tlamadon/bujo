@@ -14,7 +14,7 @@ const SHORTCUTS: [keys: string[], what: string][] = [
   [['1', '2', '3', '4', '5'], 'Daily, Weekly, Monthly, Future, Tags'],
   [['←', '→'], 'Previous / next day, week or month'],
   [['T'], 'Back to today'],
-  [['N'], 'New entry'],
+  [['N'], 'New entry (opens the box; Esc closes it)'],
   [['Enter'], 'Edit the focused entry; save an edit'],
   [['Ctrl', 'Enter'], 'Save the details panel'],
   [['Esc'], 'Cancel an edit; close a panel'],
