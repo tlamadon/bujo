@@ -24,7 +24,7 @@ import {
 } from '@bujo/core'
 
 /** The views in the navigation */
-export type View = 'flow' | 'daily' | 'weekly' | 'monthly' | 'future' | 'tags'
+export type View = 'flow' | 'daily' | 'weekly' | 'monthly' | 'future' | 'tags' | 'habits'
 
 export const VIEWS: View[] = ['flow', 'daily', 'weekly', 'monthly', 'future', 'tags']
 
@@ -35,6 +35,7 @@ export type Route =
   | { view: 'weekly'; week: string | null }
   | { view: 'monthly'; month: string | null }
   | { view: 'future' }
+  | { view: 'habits' }
   | { view: 'tags'; tag: string | null }
   /** Not in the navigation: reached from the count of tasks left behind */
   | { view: 'catchup' }
@@ -49,6 +50,7 @@ export function defaultRoute(view: View): Route {
       return { view, month: null }
     case 'flow':
     case 'future':
+    case 'habits':
       return { view }
     case 'tags':
       return { view, tag: null }
@@ -65,6 +67,7 @@ export function parseRoute(hash: string): Route {
     case 'flow':
     case 'future':
     case 'catchup':
+    case 'habits':
       return { view }
     case 'tags': {
       let tag: string | null = null
@@ -94,6 +97,8 @@ export function routeHash(route: Route): string {
       return '#/future'
     case 'catchup':
       return '#/catchup'
+    case 'habits':
+      return '#/habits'
     case 'tags':
       return route.tag ? `#/tags/${encodeURIComponent(route.tag)}` : '#/tags'
   }
@@ -116,6 +121,7 @@ export function monthRoute(month: string, today: string): Route {
 export function routeForDate(date: string, today: string): Route {
   if (isDayDate(date)) return dayRoute(date, today)
   if (isMonthKey(date)) return monthRoute(date, today)
+  if (isWeekKey(date)) return weekRoute(date, today)
   return { view: 'future' }
 }
 

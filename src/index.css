@@ -1,74 +1,37 @@
-/* ─── Theme ───────────────────────────────────────────────────────────
-   Dark by default, light when the system asks for it. Text colors are real
-   colors (not opacity on top of the body color), each chosen to keep at
-   least 4.5:1 contrast on --bg and --surface. */
+/* Warm paper theme, shared by the journal, sheets, and the installed PWA. */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+  --bg: #f8f7f2;
+  --surface: #fffef9;
+  --surface-2: #eeefe5;
+  --border: #dfe3d6;
+  --border-strong: #a7b09a;
+  --text: #30382f;
+  --text-muted: #626d59;
+  --text-faint: #707a64;
+  --accent: #3e5948;
+  --accent-text: #3e5948;
+  --accent-strong: #304739;
+  --on-accent: #fffef9;
+  --success: #3e5948;
+  --success-hover: #304739;
+  --danger: #a33f31;
+  --danger-bg: #a33f3110;
+  --priority: #94623d;
+  --priority-bg: #a6664c18;
+  --today-bg: #e9eee5;
+  --focus: #a6664c;
+  --toast-bg: #3e5948;
+  --toast-text: #fffef9;
+  --toast-action: #eff5df;
+  --shadow: 0 8px 30px #26382320;
 
-  --bg: #1a1a2e;
-  --surface: #20203a;
-  --surface-2: #2a2a46;
-  --border: #36365a;
-  --border-strong: #5a5a82;
-  --text: #e6e6ee;
-  --text-muted: #a9a9c0;
-  --text-faint: #9898b2;
-  --accent: #5b8fd6;
-  --accent-text: #9dc0f5;
-  --accent-strong: #2d4a7a;
-  --on-accent: #f2f5fb;
-  --success: #2d7a4a;
-  --success-hover: #35905a;
-  --danger: #ef8a8a;
-  --danger-bg: rgba(239, 138, 138, 0.12);
-  --priority: #e5a13a;
-  --priority-bg: rgba(229, 161, 58, 0.16);
-  --today-bg: rgba(91, 143, 214, 0.12);
-  --focus: #9dc0f5;
-  --toast-bg: #ececf4;
-  --toast-text: #1a1a2e;
-  --toast-action: #1f4f99;
-  --shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
-
-  /* Layout */
-  --tabbar-h: 3.5rem;
+  --tabbar-h: 4.5rem;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
-  /* The smallest thing a finger is asked to hit */
   --tap: 2.75rem;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-
-    --bg: #f6f4ee;
-    --surface: #fffefb;
-    --surface-2: #ece9e0;
-    --border: #dad6ca;
-    --border-strong: #a9a496;
-    --text: #1f1f33;
-    --text-muted: #56566b;
-    --text-faint: #66667a;
-    --accent: #2f62ad;
-    --accent-text: #24518f;
-    --accent-strong: #2d4a7a;
-    --on-accent: #f7f9fd;
-    --success: #2d7a4a;
-    --success-hover: #256a3f;
-    --danger: #b3312f;
-    --danger-bg: rgba(179, 49, 47, 0.08);
-    --priority: #8a5200;
-    --priority-bg: rgba(168, 100, 0, 0.14);
-    --today-bg: rgba(47, 98, 173, 0.1);
-    --focus: #2f62ad;
-    --toast-bg: #23233a;
-    --toast-text: #f2f2f8;
-    --toast-action: #a9c8f7;
-    --shadow: 0 8px 30px rgba(40, 40, 60, 0.2);
-  }
 }
 
 *,

@@ -26,6 +26,16 @@ To stop CouchDB when you're done:
 docker compose -f docker-compose.dev.yml down
 ```
 
+## Journal interface
+
+The app opens the live journal at `/`, using the existing local PouchDB database and CouchDB sync. Its four main views are Journal, Flow, Habits, and Collections. Day, Week, and Month are scales of the Journal; tasks assigned to a whole week or month have their own sections. Flow includes upcoming entries and Someday.
+
+Use **New entry** to capture a task, note, or event. Dates and times in the text are recognized, or can be kept as literal text. Collections accept any `#tag`, including several on one entry. Tap an entry to edit or reschedule it; **Subtasks & more** opens its full metadata, relationships, and history. Completion, deletion, editing, and rescheduling offer Undo. Habit checks and schedule changes use the same storage as before.
+
+Keyboard shortcuts: `1`–`4` switch the main views; `D`, `W`, `M` select the calendar scale; `N` captures an entry; `T` returns to today; arrows change the period; `?` opens help. Existing hash links such as `#/daily/2026-12-24`, `#/weekly/2026-W52`, and `#/tags/work` continue to work. Habits has its own `#/habits` link.
+
+The original interactive design sample remains at `/prototype`, using temporary sample data. See [the design notes](docs/mobile-prototype.md).
+
 ## Deploying with Docker Compose
 
 ### 1. Create a `.env` file

@@ -29,8 +29,8 @@ export default defineConfig({
         name: 'BuJo – Bullet Journal',
         short_name: 'BuJo',
         description: 'Local-first Bullet Journal PWA',
-        theme_color: '#1a1a2e',
-        background_color: '#1a1a2e',
+        theme_color: '#f8f7f2',
+        background_color: '#f8f7f2',
         display: 'standalone',
         // The PNGs in public/ are favicon.svg rendered at size. The maskable
         // one (and apple-touch-icon.png) is the same mark on a full-bleed
