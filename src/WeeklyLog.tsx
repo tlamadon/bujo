@@ -17,11 +17,13 @@ interface Props {
   /** ISO week, YYYY-Www */
   week: string
   today: string
+  /** The day in focus (see zoom.ts): marked, as where zooming in goes */
+  focusDay?: string
   onOpenDetail?: (entry: BujoEntry) => void
   onTagClick?: (tagName: string) => void
 }
 
-export default function WeeklyLog({ week, today, onOpenDetail, onTagClick }: Props) {
+export default function WeeklyLog({ week, today, focusDay, onOpenDetail, onTagClick }: Props) {
   const days = useMemo(() => weekDays(week), [week])
   const rawEntries = useEntriesForDateRange(days[0], days[6])
   const entries = useStableList(rawEntries, {
@@ -73,7 +75,10 @@ export default function WeeklyLog({ week, today, onOpenDetail, onTagClick }: Pro
           const dayEntries = byDate[date]
           const adding = addingDay === date
           return (
-            <section key={date} className={`week-day ${date === today ? 'today' : ''}`}>
+            <section
+              key={date}
+              className={`week-day ${date === today ? 'today' : ''} ${date === focusDay ? 'focus' : ''}`}
+            >
               <div className="card-header">
                 <button
                   type="button"

@@ -65,12 +65,18 @@ export function formatWeekRange(week: string): string {
   return f.formatRange(parseDate(start), parseDate(addDays(start, 6)))
 }
 
-/** "Nov 16 – 22": the same week where there is less room — with the year when it is not `today`'s. */
+/**
+ * "Nov 16 – 22": the same week where there is less room — with the year when
+ * it is not `today`'s. (A week of this year that runs into the next is
+ * "Dec 28 – Jan 3": left to itself the range gives both years.)
+ */
 export function formatWeekRangeShort(week: string, today: string): string {
   const start = weekStart(week)
+  const end = addDays(start, 6)
   const sameYear = start.slice(0, 4) === today.slice(0, 4)
+  if (sameYear && end.slice(0, 4) !== start.slice(0, 4)) return `${formatDayShort(start)} – ${formatDayShort(end)}`
   const f = fmt({ month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) })
-  return f.formatRange(parseDate(start), parseDate(addDays(start, 6)))
+  return f.formatRange(parseDate(start), parseDate(end))
 }
 
 /** Any entry date value: a day, a month, a week, or unscheduled. */

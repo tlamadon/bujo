@@ -195,6 +195,7 @@
 
 /* Views ending in a new-entry form fill the screen, so the form always sits
    at the bottom, in reach, whether the list is two entries or fifty. */
+.flow,
 .daily-log,
 .future-log,
 .tag-detail {
@@ -211,7 +212,7 @@
   bottom: 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) auto;
   align-items: center;
   padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
   background: var(--surface);
@@ -1841,6 +1842,14 @@ button.habit-cal-day:hover {
   background: var(--today-bg);
 }
 
+/* The day in focus, where it is not today: where zooming in goes, and where
+   one came from zooming out */
+.week-day.focus:not(.today),
+.month-cell.focus:not(.today) {
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+
 .week-day-label {
   min-height: 2.25rem;
   margin-left: -0.4rem;
@@ -1859,6 +1868,245 @@ button.habit-cal-day:hover {
 .week-day-date {
   color: var(--text-muted);
   font-size: 0.85rem;
+}
+
+/* ─── Flow: from today on, less detailed the further away ─────────── */
+/* Three sizes of thing under today, each plainer and set in a little more
+   than the one before, as cards further back in a deck: a day (a card, its
+   entries a line each), a week (a row), a month (a quieter row). Any of them
+   opens where it is. */
+.flow-label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 1.1rem 0 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.flow-label span {
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.flow-stack,
+.flow-inside {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.flow-inside {
+  margin: 0.1rem 0 0.5rem;
+}
+
+.flow-card {
+  min-width: 0;
+  padding: 0 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+/* The one in hand */
+.flow-card.open {
+  padding-bottom: 0.4rem;
+  border-color: var(--accent);
+}
+
+/* A day with nothing on it is still a day of the week, and barely there */
+.flow-card.empty:not(.open) {
+  background: none;
+}
+
+.flow-card-head {
+  display: flex;
+  align-items: center;
+}
+
+.flow-toggle,
+.flow-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.5rem;
+  text-align: left;
+  font-size: 0.95rem;
+}
+
+.flow-toggle {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+.flow-title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.flow-sub {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.flow-tally {
+  flex: none;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.flow-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0 0 0.55rem;
+  cursor: pointer;
+}
+
+.flow-line {
+  display: block;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.flow-line-icon {
+  display: inline-block;
+  width: 1em;
+  margin-right: 0.35rem;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.flow-line-time {
+  margin-right: 0.35rem;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.flow-line.is-priority.status-task,
+.flow-line.is-priority.status-event {
+  font-weight: 600;
+}
+
+.flow-line.is-priority.status-task .flow-line-icon,
+.flow-line.is-priority.status-event .flow-line-icon {
+  color: var(--priority);
+}
+
+.flow-line.status-completed,
+.flow-line.status-dropped {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.flow-line-more {
+  padding-left: 1.35em;
+  color: var(--text-muted);
+}
+
+.flow-card .entry-list {
+  margin: 0;
+}
+
+/* A week, a month: one row, set in from the cards above it. Opened, it comes
+   forward to their width. */
+.flow-week,
+.flow-month {
+  min-width: 0;
+  transition: margin 0.18s ease-out;
+}
+
+.flow-week {
+  margin: 0 0.5rem;
+}
+
+.flow-month {
+  margin: 0 1rem;
+}
+
+.flow-week.open,
+.flow-month.open {
+  margin: 0;
+}
+
+.flow-row {
+  width: 100%;
+  padding: 0 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.flow-row:hover {
+  background: var(--surface-2);
+}
+
+.flow-week > .flow-row {
+  font-size: 0.9rem;
+}
+
+.flow-month > .flow-row {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* On a phone a closed week has room for its dates, its marks and its count,
+   and not for "next week" as well */
+@media (max-width: 479px) {
+  .flow-week:not(.open) > .flow-row .flow-sub {
+    display: none;
+  }
+}
+
+/* Open, the row is the heading of what it opened into */
+.flow-week.open > .flow-row,
+.flow-month.open > .flow-row {
+  background: none;
+  border-color: transparent;
+  color: var(--text);
+}
+
+/* A week's seven days: a mark each, darker for more to do */
+.flow-strip {
+  flex: none;
+  display: flex;
+  gap: 3px;
+}
+
+.flow-strip span {
+  width: 6px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.flow-strip .l1 {
+  background: var(--accent);
+  border-color: var(--accent);
+  opacity: 0.5;
+}
+
+.flow-strip .l2 {
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 /* ─── Monthly Log ───────────────────────────────────── */
@@ -2381,6 +2629,49 @@ kbd {
   text-align: center;
 }
 
+/* ─── Pulling through time ──────────────────────────── */
+/* While the page is pulled past its top or its end: the day, week or month
+   that letting go would go to. Filled in once pulled far enough. */
+.pull-hint {
+  position: fixed;
+  left: 50%;
+  z-index: 25;
+  transform: translateX(-50%);
+  padding: 0.35rem 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pull-hint.armed {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--on-accent);
+}
+
+.pull-hint-top {
+  top: calc(var(--safe-top) + 4.75rem);
+}
+
+.pull-hint-top::before {
+  content: '↑ ';
+}
+
+.pull-hint-bottom {
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 0.9rem);
+}
+
+.pull-hint-bottom::before {
+  content: '↓ ';
+}
+
 /* ─── Toast ────────────────────────────────────────── */
 .toast-region {
   position: fixed;
@@ -2447,6 +2738,15 @@ kbd {
 
   .view-nav-add {
     margin: 0 0.4rem 0 0.15rem;
+  }
+
+  .view-nav a {
+    font-size: 0.62rem;
+  }
+
+  /* A week's row: its dates and its count come before its marks */
+  .flow-strip {
+    display: none;
   }
 
   .app-bar-slot .icon-btn {
@@ -2574,6 +2874,11 @@ kbd {
   .view-intro {
     margin: 0.25rem 0 1rem;
     text-align: center;
+  }
+
+  /* The flow's heading is today's date, with today's entries right under it */
+  .flow > .view-title {
+    margin-bottom: 1rem;
   }
 
   .view-nav {

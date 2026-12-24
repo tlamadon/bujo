@@ -1,6 +1,7 @@
 // Where the app is, kept in the URL hash so a reload, a shared link and the
 // back button all land in the right place:
 //
+//   #/flow               from today on, less detailed the further away
 //   #/daily              today (follows the clock)
 //   #/daily/2026-11-22   a given day
 //   #/weekly/2026-W47    #/monthly/2026-11
@@ -23,12 +24,13 @@ import {
 } from '@bujo/core'
 
 /** The views in the navigation */
-export type View = 'daily' | 'weekly' | 'monthly' | 'future' | 'tags'
+export type View = 'flow' | 'daily' | 'weekly' | 'monthly' | 'future' | 'tags'
 
-export const VIEWS: View[] = ['daily', 'weekly', 'monthly', 'future', 'tags']
+export const VIEWS: View[] = ['flow', 'daily', 'weekly', 'monthly', 'future', 'tags']
 
 /** A null date, week or month means "the current one". */
 export type Route =
+  | { view: 'flow' }
   | { view: 'daily'; date: string | null }
   | { view: 'weekly'; week: string | null }
   | { view: 'monthly'; month: string | null }
@@ -45,6 +47,7 @@ export function defaultRoute(view: View): Route {
       return { view, week: null }
     case 'monthly':
       return { view, month: null }
+    case 'flow':
     case 'future':
       return { view }
     case 'tags':
@@ -59,6 +62,7 @@ export function parseRoute(hash: string): Route {
       return { view, week: arg && isWeekKey(arg) ? arg : null }
     case 'monthly':
       return { view, month: arg && isMonthKey(arg) ? arg : null }
+    case 'flow':
     case 'future':
     case 'catchup':
       return { view }
@@ -84,6 +88,8 @@ export function routeHash(route: Route): string {
       return route.week ? `#/weekly/${route.week}` : '#/weekly'
     case 'monthly':
       return route.month ? `#/monthly/${route.month}` : '#/monthly'
+    case 'flow':
+      return '#/flow'
     case 'future':
       return '#/future'
     case 'catchup':

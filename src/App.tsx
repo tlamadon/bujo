@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import About from './About'
 import { AppBarSlotContext } from './appBar'
 import { useAppUpdate } from './appUpdate'
 import { requestCompose } from './compose'
 import Composer, { type NewEntry } from './Composer'
 import DailyLog from './DailyLog'
+import FlowView from './FlowView'
 import WeeklyLog from './WeeklyLog'
 import MonthlyLog from './MonthlyLog'
 import TagView from './TagView'
@@ -14,7 +15,7 @@ import TaskDetail from './TaskDetail'
 import ShortcutsHelp from './ShortcutsHelp'
 import SyncIndicator from './SyncIndicator'
 import Toaster from './Toaster'
-import { CatchUpIcon, DayIcon, FutureIcon, MonthIcon, Plus, TagIcon, WeekIcon } from './Icons'
+import { CatchUpIcon, DayIcon, FlowIcon, FutureIcon, MonthIcon, Plus, TagIcon, WeekIcon } from './Icons'
 import { FamiliesContext } from './families'
 import { useAllEntries, useTags } from './hooks'
 import {
@@ -35,14 +36,18 @@ import {
   shiftRoute,
   useRoute,
   VIEWS,
+  weekRoute,
   type Route,
   type View,
 } from './router'
 import { TagColorsContext } from './tagColors'
+import { cursorFor, motionBetween, playMotion, zoomRoute } from './zoom'
+import { formatDayMedium, formatMonth, formatWeekRangeShort } from './format'
 import { TodayContext, useToday } from './useToday'
 import './App.css'
 
 const VIEW_META: Record<View, { label: string; icon: ReactNode }> = {
+  flow: { label: 'Flow', icon: <FlowIcon /> },
   daily: { label: 'Daily', icon: <DayIcon /> },
   weekly: { label: 'Weekly', icon: <WeekIcon /> },
   monthly: { label: 'Monthly', icon: <MonthIcon /> },
@@ -56,13 +61,29 @@ function pendingLabel(view: View, count: number): string {
   return `${count} open ${count === 1 ? 'task' : 'tasks'} ${where}`
 }
 
-/** A swipe has to be this long, quick, and mostly horizontal to turn the page */
+/** A swipe has to be this long, quick, and mostly horizontal to zoom */
 const SWIPE_MIN_PX = 70
+/** A pull past the top or the end of the page has to be this long to move through time */
+const PULL_MIN_PX = 80
 const SWIPE_MAX_MS = 600
 /** Touches starting this close to a screen edge belong to the browser's own back gesture, where it has one */
 const SWIPE_EDGE_PX = KEEPS_NO_HISTORY ? 0 : 24
 
 const addNewEntry = ({ status, body, date, time }: NewEntry) => addEntry(date, status, body, time ? { time } : {})
+
+/** A day, a week or a month, named in a few words: what a pull would go to */
+function periodLabel(route: Route, today: string): string {
+  switch (route.view) {
+    case 'daily':
+      return formatDayMedium(route.date ?? today, today)
+    case 'weekly':
+      return formatWeekRangeShort(route.week ?? isoWeekKey(today), today)
+    case 'monthly':
+      return formatMonth(route.month ?? monthKey(today))
+    default:
+      return ''
+  }
+}
 
 function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
@@ -210,37 +231,171 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [goToView, shift, route.view])
 
-  // ─── Swipe between days / weeks / months ─────────────────────────
+  // ─── Zoom and time, by touch ─────────────────────────────────────
+  //
+  // The month, the week and the day are one thing at three zooms (zoom.ts).
+  // A swipe to the side goes between them: towards the left to go in, from
+  // the month to the week to the day, and towards the right to come back out.
+  // Up and down is time: pulling down past the top of the page goes to the
+  // day (or week, or month) before, pulling up past its end to the one after.
 
-  const touch = useRef<{ x: number; y: number; at: number } | null>(null)
+  // The day in focus: where zooming in goes. It follows what is on screen.
+  const [cursorWas, setCursor] = useState<string | null>(null)
+  const cursor = cursorFor(route, cursorWas, today)
+  if (cursor !== cursorWas) setCursor(cursor)
+
+  /** What the page does once the move asked for has happened: start at its top, or show the day in focus */
+  const arrival = useRef<'top' | 'focus' | null>(null)
+
+  const zoom = useCallback(
+    (dir: 1 | -1) => {
+      const next = zoomRoute(route, dir, cursor, today)
+      if (!next) return
+      arrival.current = next.view === 'weekly' && dir > 0 ? 'focus' : 'top'
+      navigate(next, { replace: true })
+    },
+    [route, cursor, today],
+  )
+
+  const pull = useCallback(
+    (dir: 1 | -1) => {
+      const next = shiftRoute(route, dir, today)
+      if (!next) return
+      arrival.current = 'top'
+      navigate(next, { replace: true })
+    },
+    [route, today],
+  )
+
+  /** A day picked in the month: zoom into its week, with that day in focus */
+  const zoomToDay = useCallback(
+    (day: string) => {
+      setCursor(day)
+      arrival.current = 'focus'
+      navigate(weekRoute(isoWeekKey(day), today))
+    },
+    [today],
+  )
+
+  // The page arrives from where the move came from, however it was asked
+  // for: a swipe, a tap on a day, the arrows, a tab.
+  const mainRef = useRef<HTMLElement>(null)
+  const shownRoute = useRef(route)
+  useLayoutEffect(() => {
+    const from = shownRoute.current
+    shownRoute.current = route
+    const how = arrival.current
+    arrival.current = null
+    if (how) window.scrollTo(0, 0)
+    if (from !== route) {
+      const motion = motionBetween(from, route, today)
+      if (motion) playMotion(mainRef.current, motion)
+    }
+    if (how !== 'focus') return
+    // On a phone the week is a column of days, and the one in focus may be far down it
+    const reveal = () => document.querySelector('.week-day.focus')?.scrollIntoView({ block: 'center' })
+    reveal()
+    // …and a little further once the days above it have their entries
+    const again = window.setTimeout(reveal, 250)
+    return () => window.clearTimeout(again)
+  }, [route, today])
+
+  const touch = useRef<{
+    x: number
+    y: number
+    at: number
+    /** Not on an entry, nor at the screen's edge: free for a swipe to the side */
+    sideways: boolean
+    atTop: boolean
+    atBottom: boolean
+  } | null>(null)
+
+  // What a pull would go to, shown while pulling. Set by hand rather than by
+  // rendering: it follows the finger, and nothing else on the page changes.
+  const hintTop = useRef<HTMLDivElement>(null)
+  const hintBottom = useRef<HTMLDivElement>(null)
+
+  const showHint = (dir: -1 | 0 | 1, progress: number) => {
+    for (const [el, at] of [
+      [hintTop.current, -1],
+      [hintBottom.current, 1],
+    ] as const) {
+      if (!el) continue
+      el.style.opacity = dir === at ? String(Math.min(1, progress)) : '0'
+      el.classList.toggle('armed', dir === at && progress >= 1)
+    }
+  }
+
+  /** Which way a movement pulls through time, if it does: -1 back, 1 on */
+  const pullOf = (start: NonNullable<typeof touch.current>, dx: number, dy: number): -1 | 0 | 1 => {
+    if (Math.abs(dy) <= Math.abs(dx) * 1.5) return 0
+    if (dy > 0 && start.atTop) return -1
+    if (dy < 0 && start.atBottom) return 1
+    return 0
+  }
 
   const onTouchStart = (e: React.TouchEvent) => {
     const t = e.touches[0]
     const nearEdge = t.clientX < SWIPE_EDGE_PX || t.clientX > window.innerWidth - SWIPE_EDGE_PX
     // A swipe that starts on an entry is for that entry (done / later): see EntryRow
     const onRow = e.target instanceof Element && e.target.closest('.swipeable') !== null
-    touch.current =
-      e.touches.length === 1 && !nearEdge && !onRow && !isTyping(e.target)
-        ? { x: t.clientX, y: t.clientY, at: e.timeStamp }
-        : null
+    // With the new-entry box open the page stays put: what is typed is for it
+    const free = e.touches.length === 1 && !isTyping(e.target) && !document.querySelector('form.composer')
+    touch.current = free
+      ? {
+          x: t.clientX,
+          y: t.clientY,
+          at: e.timeStamp,
+          sideways: !nearEdge && !onRow,
+          atTop: window.scrollY <= 0,
+          atBottom: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2,
+        }
+      : null
+    if (!free) return
+    const before = shiftRoute(route, -1, today)
+    const after = shiftRoute(route, 1, today)
+    if (hintTop.current) hintTop.current.textContent = before ? periodLabel(before, today) : ''
+    if (hintBottom.current) hintBottom.current.textContent = after ? periodLabel(after, today) : ''
+  }
+
+  const onTouchMove = (e: React.TouchEvent) => {
+    const start = touch.current
+    if (!start || !shiftRoute(route, 1, today)) return
+    if (e.touches.length !== 1) {
+      touch.current = null
+      showHint(0, 0)
+      return
+    }
+    const t = e.touches[0]
+    const dy = t.clientY - start.y
+    showHint(pullOf(start, t.clientX - start.x, dy), Math.abs(dy) / PULL_MIN_PX)
   }
 
   const onTouchEnd = (e: React.TouchEvent) => {
     const start = touch.current
     touch.current = null
+    showHint(0, 0)
     if (!start) return
     const t = e.changedTouches[0]
     const dx = t.clientX - start.x
     const dy = t.clientY - start.y
-    if (Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy) * 2 && e.timeStamp - start.at <= SWIPE_MAX_MS) {
-      shift(dx < 0 ? 1 : -1)
+    const sideways =
+      Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy) * 2 && e.timeStamp - start.at <= SWIPE_MAX_MS
+    if (sideways) {
+      if (start.sideways) zoom(dx < 0 ? 1 : -1)
+      return
     }
+    const through = pullOf(start, dx, dy)
+    if (through !== 0 && Math.abs(dy) >= PULL_MIN_PX) pull(through)
   }
 
   // ─── Render ──────────────────────────────────────────────────────
 
   let content: ReactNode
   switch (route.view) {
+    case 'flow':
+      content = <FlowView today={today} onOpenDetail={openDetail} onTagClick={navigateToTag} />
+      break
     case 'daily':
       content = (
         <DailyLog date={route.date ?? today} today={today} onOpenDetail={openDetail} onTagClick={navigateToTag} />
@@ -251,6 +406,7 @@ export default function App() {
         <WeeklyLog
           week={route.week ?? isoWeekKey(today)}
           today={today}
+          focusDay={cursor}
           onOpenDetail={openDetail}
           onTagClick={navigateToTag}
         />
@@ -261,6 +417,8 @@ export default function App() {
         <MonthlyLog
           month={route.month ?? monthKey(today)}
           today={today}
+          focusDay={cursor}
+          onDayClick={zoomToDay}
           onOpenDetail={openDetail}
           onTagClick={navigateToTag}
         />
@@ -402,9 +560,15 @@ export default function App() {
             </header>
 
             <main
+              ref={mainRef}
               className="app-main"
               onTouchStart={onTouchStart}
+              onTouchMove={onTouchMove}
               onTouchEnd={onTouchEnd}
+              onTouchCancel={() => {
+                touch.current = null
+                showHint(0, 0)
+              }}
             >
               {update.available && !updateSnoozed && (
                 <div className="update-banner" role="status">
@@ -420,6 +584,10 @@ export default function App() {
               <AppBarSlotContext.Provider value={barSlot}>{content}</AppBarSlotContext.Provider>
               {composer}
             </main>
+
+            {/* While pulling past the top or the end of the page: where letting go would take it */}
+            <div ref={hintTop} className="pull-hint pull-hint-top" aria-hidden="true" />
+            <div ref={hintBottom} className="pull-hint pull-hint-bottom" aria-hidden="true" />
 
             <Toaster />
             {detailEntry && (

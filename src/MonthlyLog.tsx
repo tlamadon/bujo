@@ -39,11 +39,15 @@ interface Props {
   /** YYYY-MM */
   month: string
   today: string
+  /** The day in focus (see zoom.ts): marked, as where zooming in goes */
+  focusDay?: string
+  /** A day of the calendar was picked. Without it, the day is opened. */
+  onDayClick?: (day: string) => void
   onOpenDetail?: (entry: BujoEntry) => void
   onTagClick?: (tagName: string) => void
 }
 
-export default function MonthlyLog({ month, today, onOpenDetail, onTagClick }: Props) {
+export default function MonthlyLog({ month, today, focusDay, onDayClick, onOpenDetail, onTagClick }: Props) {
   const days = useMemo(() => monthDays(month), [month])
   const rawEntries = useEntriesForDateRange(days[0], days[days.length - 1])
 
@@ -113,8 +117,8 @@ export default function MonthlyLog({ month, today, onOpenDetail, onTagClick }: P
                 <button
                   key={date}
                   type="button"
-                  className={`month-cell ${date === today ? 'today' : ''} ${count > 0 ? 'has-entries' : ''}`}
-                  onClick={() => navigate(dayRoute(date, today))}
+                  className={`month-cell ${date === today ? 'today' : ''} ${date === focusDay ? 'focus' : ''} ${count > 0 ? 'has-entries' : ''}`}
+                  onClick={() => (onDayClick ? onDayClick(date) : navigate(dayRoute(date, today)))}
                   aria-label={`${formatDayLong(date, today)}, ${count} ${count === 1 ? 'entry' : 'entries'}`}
                 >
                   <span className="month-day-num">{Number(date.slice(8))}</span>

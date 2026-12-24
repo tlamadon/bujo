@@ -53,6 +53,14 @@ export const More = () => (
   </Icon>
 )
 
+/** The flow: today as a card, what follows in thinner and thinner lines */
+export const FlowIcon = () => (
+  <Icon>
+    <rect x="3" y="3" width="14" height="7.5" rx="1.5" />
+    <path d="M4.5 13.5h11M6.5 16.5h7" />
+  </Icon>
+)
+
 /** One day: a single page with a bullet */
 export const DayIcon = () => (
   <Icon>

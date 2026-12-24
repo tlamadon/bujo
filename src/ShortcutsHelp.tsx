@@ -11,7 +11,7 @@ const CATCH_UP: [keys: string[], what: string][] = [
 ]
 
 const SHORTCUTS: [keys: string[], what: string][] = [
-  [['1', '2', '3', '4', '5'], 'Daily, Weekly, Monthly, Future, Tags'],
+  [['1', '2', '3', '4', '5', '6'], 'Flow, Daily, Weekly, Monthly, Future, Tags'],
   [['←', '→'], 'Previous / next day, week or month'],
   [['T'], 'Back to today'],
   [['N'], 'New entry (opens the box; Esc closes it)'],

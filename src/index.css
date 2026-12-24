@@ -80,6 +80,10 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Pulling past the top or the end of the page moves through time (see
+     App.tsx): the browser's own answer to that pull, reloading the page, is
+     not wanted. */
+  overscroll-behavior-y: none;
 }
 
 /* The page behind an open dialog does not scroll */
