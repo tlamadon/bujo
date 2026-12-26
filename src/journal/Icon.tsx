@@ -22,6 +22,10 @@ const paths = {
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1" /></>,
   tag: <><path d="M3 3h8l10 10-8 8L3 11V3Z" /><circle cx="7.5" cy="7.5" r="1" /></>,
   note: <path d="M6 8h12M6 12h12M6 16h7" />,
+  // The three scales of the journal: a page, a week's columns, a month's calendar.
+  day: <><rect x="5" y="3.5" width="14" height="17" rx="2.4" /><path d="M9 9.5h6M9 14h3.5" /></>,
+  week: <><rect x="3.5" y="5" width="17" height="14" rx="2.4" /><path d="M9.2 5v14M14.8 5v14" /></>,
+  month: <><rect x="3.5" y="5" width="17" height="15.5" rx="2.4" /><path d="M3.5 10.2h17M8.4 3v3.6M15.6 3v3.6" /></>,
 } as const
 
 export type IconName = keyof typeof paths

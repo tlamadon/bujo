@@ -456,17 +456,247 @@ body:has(.journal-app) {
 .journal-live .habit-day[aria-pressed='true'] { background: #e1e8d5; color: #526b44; }
 .journal-live .icon-btn { min-width: 44px; min-height: 44px; }
 .journal-live .tag-pill { padding: 4px 7px; }
-@media (min-width: 600px) {
-  .journal-live .mp-scroll { padding-left: 42px; padding-right: 42px; }
-  .journal-live .mp-topbar { padding: 16px 36px 10px 42px; }
-  .journal-live .mp-edition { display: inline; margin-right: 10px; }
-  .journal-live .journal-help { display: block; }
-  .journal-live .mp-week-strip { gap: 12px; }
-  .journal-live .mp-capture-dock { right: 36px; }
-  .journal-live .mp-page-heading h1 { font-size: 39px; }
-  .journal-sheet.mp-sheet { margin: auto; border-radius: 22px; max-height: calc(100dvh - 64px); }
-  .journal-live .sheet, .journal-live .modal { border-radius: 20px; }
+.mp-brand-word .mp-brand-period { margin-left: 0; }
+.journal-bar-title, .journal-top-nav, .journal-app .journal-bar-add, .journal-app .mp-bottom-nav .journal-nav-add { display: none; }
+.journal-page { margin: 0 auto; }
+
+/* ─── The working journal: close-set rows, at every width ─────────────── */
+
+/* The scale switch and the date controls share a row. */
+.journal-live .journal-scale { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.journal-live .journal-scale .mp-period-switch { flex: 0 1 300px; min-width: 0; padding: 3px; }
+.journal-app.journal-live .mp-period-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; }
+.journal-live .mp-date-tools { padding: 0; }
+.journal-live .journal-scale .mp-date-tools { flex: 1; min-width: 0; }
+.journal-app.journal-live .mp-date-tools .mp-icon-button { height: 38px; }
+.journal-app.journal-live .mp-today-button { min-height: 38px; font-size: 11px; }
+.journal-live .journal-date-picker { height: 38px; }
+
+.journal-live .mp-week-strip { margin: 0 0 8px; }
+.journal-app.journal-live .mp-week-strip button { gap: 0; min-height: 44px; padding: 4px 0 3px; border-radius: 9px; }
+.journal-live .mp-week-strip strong { font-size: 15px; line-height: 19px; }
+
+.journal-app.journal-live .mp-carry-banner { min-height: 36px; padding: 6px 10px; margin-bottom: 6px; font-size: 11px; }
+.journal-live .mp-section-heading { margin: 2px 0 0; min-height: 32px; }
+.journal-live .mp-section-heading h2, .journal-live .mp-daily-habits .mp-section-heading h2, .journal-live .mp-flow-heading h2 { font-size: 17px; }
+.journal-app.journal-live .mp-filters button { min-height: 32px; font-size: 11px; }
+.journal-live .mp-filters button[aria-pressed='true']::after { bottom: 3px; }
+.journal-app.journal-live .mp-text-button { min-height: 32px; font-size: 11px; }
+
+/* A row is one line: the box, the words, and its collections at the end. */
+.journal-live .mp-entry { min-height: 40px; }
+.journal-app.journal-live .mp-check { width: 32px; min-height: 40px; padding-left: 1px; }
+.journal-live .journal-entry-main { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; padding: 3px 0; }
+.journal-app.journal-live .journal-entry-main .mp-entry-body { flex: 1 1 auto; width: auto; min-height: 32px; padding: 2px 0; }
+.journal-live .mp-entry-text { line-height: 1.4; }
+.journal-live .journal-entry-meta { flex: 0 1 auto; max-width: 100%; }
+.journal-live .mp-entry-symbol { width: 32px; padding-left: 4px; padding-top: 5px; }
+.journal-live .mp-priority { padding: 9px 2px; margin-top: 0; }
+
+.journal-live .mp-entry-note { margin: 4px 0; min-height: 38px; padding-right: 10px; }
+.journal-app.journal-live .mp-entry-note .mp-entry-body { min-height: 30px; }
+.journal-live .mp-entry-note .mp-entry-symbol { width: 32px; padding-left: 10px; padding-top: 5px; }
+.journal-live .mp-entry-note .mp-entry-text { line-height: 1.5; }
+
+/* An event keeps its time, on the same line as what it is. */
+.journal-live .mp-entry-event { min-height: 40px; }
+.journal-app.journal-live .mp-entry-event .mp-entry-body { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; align-content: center; column-gap: 8px; }
+.journal-live .mp-event-time { margin: 0; font-size: 11px; white-space: nowrap; }
+.journal-live .mp-event-time > span { display: none; }
+.journal-live .mp-entry-event .mp-entry-symbol { padding-top: 5px; }
+
+.journal-live .mp-completed { margin-top: 2px; }
+.journal-app.journal-live .mp-completed-toggle, .journal-live .journal-completed summary { min-height: 36px; }
+.journal-live .mp-completed .mp-entry, .journal-live .mp-completed .mp-entry-body, .journal-app.journal-live .mp-completed .mp-check { min-height: 36px; }
+.journal-live .mp-daily-habits { margin-top: 6px; padding-top: 4px; }
+.journal-app.journal-live .mp-habit-pills button { min-height: 38px; }
+.journal-live .mp-page-footnote { padding-top: 16px; }
+.journal-live .mp-empty { padding: 8px 0; text-align: left; }
+.journal-live .mp-empty > svg, .journal-live .mp-empty > span { display: none; }
+.journal-live .mp-empty p { margin: 0; font-size: 13px; font-style: italic; }
+
+/* Week and month */
+.journal-live .journal-period-tasks { margin: 0 0 6px; }
+.journal-live .mp-agenda-day { padding-top: 0; margin-bottom: 4px; }
+.journal-agenda-head { display: flex; align-items: center; }
+.journal-app.journal-live .mp-agenda-date { flex: 1; min-width: 0; min-height: 36px; gap: 8px; }
+.journal-live .mp-agenda-date > span { width: 26px; height: 26px; border-radius: 7px; font-size: 15px; }
+.journal-app .journal-agenda-add { display: grid; place-items: center; flex-shrink: 0; width: 36px; min-height: 36px; border-radius: 50%; color: var(--mp-muted); }
+.journal-agenda-add:hover { background: #e9ece4; color: var(--mp-green); }
+.journal-live .mp-agenda-day .mp-empty { padding: 0 0 6px 34px; }
+.journal-live .mp-agenda .mp-entries { margin-left: 0; }
+.journal-live .mp-month-grid { padding: 2px 0 8px; }
+.journal-live .mp-month-labels { margin-bottom: 2px; }
+.mp-month-labels b { font-weight: inherit; }
+.mp-month-labels em, .journal-month-snippets { display: none; }
+.journal-app.journal-live .mp-month-days button { min-height: 36px; gap: 0; }
+.journal-live .mp-month-agenda { margin-top: 6px; }
+
+/* Flow, habits, collections */
+.journal-live .mp-period-switch.mp-two-options { margin-bottom: 4px; max-width: 420px; }
+.journal-live .mp-flow-intro { display: none; }
+.journal-live .mp-flow-section { margin: 8px 0; }
+.journal-live .mp-flow-heading { margin-bottom: 0; min-height: 30px; }
+.journal-live .mp-habit-summary { padding: 10px 14px; margin-bottom: 6px; }
+.journal-live .mp-habit-summary strong { font-size: 22px; }
+.journal-live .mp-habit-summary em { font-size: 14px; }
+.journal-live .mp-habit-summary p { display: none; }
+.journal-live .mp-habit-flower { font-size: 38px; }
+.journal-live .mp-habit-cards { gap: 8px; margin-top: 6px; }
+.journal-live .mp-habit-card { padding: 10px 12px; }
+.journal-live .mp-habit-card header { margin-bottom: 8px; }
+.journal-live .mp-habit-week > div { gap: 3px; }
+.journal-app.journal-live .mp-habit-week button { min-height: 38px; }
+.journal-live .mp-ritual-note { margin-top: 14px !important; }
+.journal-live .mp-collection-grid { gap: 8px; padding-top: 4px; }
+.journal-app.journal-live .mp-collection-card { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; padding: 10px 14px; }
+.journal-live .mp-collection-top { display: none; }
+.journal-live .mp-collection-card h2 { font-size: 19px; margin: 0; }
+.journal-live .mp-collection-card p { grid-column: 1; }
+.journal-live .mp-collection-bottom { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; gap: 8px; }
+.journal-app.journal-live .mp-back-link { min-height: 36px; margin-bottom: 0; }
+
+/* ─── Phone: the page is the list ───────────────────────────────────────
+   The title moves into the top bar and "new entry" sits in the tab bar. */
+@media (max-width: 767px) {
+  /* One class less than the rows above: the home-screen rule at the end of the file must keep its top padding. */
+  .journal-live .mp-topbar { min-height: 48px; padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 2px max(14px, env(safe-area-inset-left)); gap: 8px; }
+  .journal-app.journal-live .mp-brand { min-width: 28px; flex-shrink: 0; gap: 0; }
+  .journal-live .mp-brand-word { display: none; }
+  .journal-live .journal-bar-title { display: flex; align-items: baseline; gap: 8px; flex: 1; min-width: 0; margin: 0; font-family: var(--mp-serif); font-size: 21px; font-weight: 400; letter-spacing: -.6px; line-height: 1.2; }
+  .journal-live .journal-bar-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .journal-live .journal-bar-title > small { flex-shrink: 0; color: var(--mp-muted); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; }
+  .journal-live .mp-topbar-right { gap: 0; flex-shrink: 0; }
+  .journal-app.journal-live .mp-topbar .mp-icon-button { width: 40px; }
+  .journal-live .sync-status-btn { min-width: 36px; }
+
+  .journal-live .mp-scroll { padding: 2px max(14px, env(safe-area-inset-right)) 28px max(14px, env(safe-area-inset-left)); scroll-padding-bottom: 16px; }
+  .journal-live .mp-page-heading { display: none; }
+
+  .journal-live .journal-scale { gap: 6px; }
+  .journal-live .journal-scale .mp-period-switch { flex: 1; }
+  .journal-app.journal-live .mp-period-switch button { gap: 5px; }
+  .journal-live .journal-scale .mp-date-tools { flex: none; }
+  .journal-live .journal-scale .mp-date-tools > span { display: none; }
+  .journal-app.journal-live .journal-scale .mp-date-tools .mp-icon-button { width: 30px; margin: 0; }
+  .journal-app.journal-live .journal-scale .mp-today-button { margin-left: 0; padding: 0 6px; }
+  .journal-live .journal-scale .journal-date-picker { width: 30px; }
+  .journal-live .mp-week-strip { gap: 3px; }
+
+  /* The tab bar, with "new entry" at its end */
+  .journal-live .mp-bottom-nav { grid-template-columns: repeat(4, 1fr) auto; align-items: center; min-height: 54px; padding: 3px 10px calc(2px + env(safe-area-inset-bottom)) 6px; }
+  .journal-app.journal-live .mp-bottom-nav button { min-height: 48px; gap: 1px; }
+  .journal-live .mp-bottom-nav button > span { width: 38px; height: 25px; }
+  .journal-live .mp-bottom-nav i { display: none; }
+  .journal-app.journal-live .mp-bottom-nav .journal-nav-add { display: flex; flex-direction: row; width: 44px; min-height: 44px; height: 44px; margin-left: 6px; border-radius: 50%; background: var(--mp-green); color: #fbfbf5; box-shadow: 0 2px 8px #263c3428; }
+  .journal-live .toast-region { bottom: calc(64px + env(safe-area-inset-bottom)); left: 12px; right: 12px; }
 }
+
+@media (max-width: 359px) {
+  .journal-live .journal-bar-title > small { display: none; }
+  .journal-app.journal-live .mp-period-switch button > svg { display: none; }
+  .journal-app.journal-live .mp-bottom-nav button { font-size: 9px; }
+}
+
+/* ─── Tablet and up: the views are chosen in the top bar ────────────────
+   The page keeps its heading, and what opens over it docks to the right. */
+@media (min-width: 768px) {
+  .journal-live .mp-phone { max-width: none; }
+  .journal-live .mp-topbar { justify-content: flex-start; gap: 22px; min-height: 58px; padding: 10px max(22px, env(safe-area-inset-right)) 8px max(26px, env(safe-area-inset-left)); border-bottom: 1px solid var(--mp-line); }
+  .journal-app.journal-live .mp-brand { font-size: 25px; flex-shrink: 0; }
+  .journal-live .journal-top-nav { display: flex; gap: 4px; margin-right: auto; }
+  .journal-app .journal-top-nav button { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 13px; border-radius: 9px; color: #6b7362; font-size: 13px; white-space: nowrap; }
+  .journal-app .journal-top-nav button:hover { background: #e9ece4; color: var(--mp-ink); }
+  .journal-app .journal-top-nav button[aria-current='page'] { background: #e3e9da; color: var(--mp-green); font-weight: 600; }
+  .journal-live .mp-topbar-right { gap: 4px; flex-shrink: 0; }
+  .journal-live .sync-label { display: inline; font-size: 12px; }
+  .journal-live .journal-help { display: block; }
+  .journal-app .journal-bar-add { display: inline-flex; align-items: center; gap: 7px; height: 38px; margin-left: 8px; padding: 0 15px 0 11px; border-radius: 100px; background: var(--mp-green); color: #fbfbf5; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .journal-app .journal-bar-add:hover { background: #2f4939; }
+  .journal-live .mp-bottom-nav { display: none; }
+
+  .journal-live .mp-scroll { padding: 18px 28px 48px; scroll-padding-bottom: 24px; scrollbar-width: thin; scrollbar-color: #cfd5c4 transparent; }
+  .journal-live .journal-page { max-width: 760px; }
+  .journal-live .mp-page-heading { padding: 0 0 12px; }
+  .journal-live .mp-page-heading h1 { font-size: 34px; margin: 4px 0; }
+  .journal-live .mp-week-strip { gap: 10px; }
+  .journal-live .toast-region { position: fixed; left: 0; right: 0; bottom: 24px; padding: 0 1rem; }
+  .journal-live .toast { max-width: 26rem; }
+
+  /* A side panel: the page stays in view beside it. */
+  .journal-sheet.mp-sheet { width: 27rem; max-width: 100%; height: 100dvh; max-height: none; margin: 0 0 0 auto; border-width: 0 0 0 1px; border-radius: 0; box-shadow: -12px 0 50px #26382318; }
+  .journal-sheet.mp-sheet[open] { animation-name: journal-panel-in; }
+  .journal-sheet.mp-sheet::backdrop { background: #25332922; backdrop-filter: none; }
+  .journal-sheet .mp-sheet-handle { display: none; }
+  .journal-sheet .mp-sheet-content { padding: 22px 26px 26px; }
+  .journal-live .modal { border-radius: 20px; }
+  .journal-live dialog.sheet { border-radius: 0; }
+}
+
+@keyframes journal-panel-in { from { opacity: 0; transform: translateX(24px); } }
+
+/* A tablet held upright: the bar has room for the views or for the words beside them, not both. */
+@media (min-width: 768px) and (max-width: 919px) {
+  .journal-live .mp-topbar { gap: 12px; padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  .journal-app .journal-top-nav button { padding: 0 9px; gap: 6px; }
+  .journal-live .sync-label { display: none; }
+  .journal-live .journal-help { display: none; }
+}
+
+@media (min-width: 1100px) {
+  .journal-live .mp-edition { display: inline; margin-right: 10px; }
+}
+
+/* ─── Desktop: use the width ────────────────────────────────────────────
+   The week is seven columns and the month a calendar that names its entries. */
+@media (min-width: 1024px) {
+  .journal-live[data-view='week'] .journal-page, .journal-live[data-view='month'] .journal-page { max-width: 96rem; }
+  .journal-live[data-view='collections'] .journal-page { max-width: 60rem; }
+  .journal-live[data-view='week'] .journal-scale, .journal-live[data-view='month'] .journal-scale, .journal-live[data-view='week'] .journal-period-tasks { max-width: 45rem; }
+  .journal-live[data-view='week'] .mp-week-strip { display: none; }
+
+  .journal-live .mp-agenda { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 10px; border-top: 1px solid var(--mp-line); }
+  .journal-live .mp-agenda-day { min-height: 24rem; margin: 0; padding: 4px 8px 14px; border-left: 1px solid var(--mp-line); }
+  .journal-live .mp-agenda-day:first-child { border-left: 0; }
+  .journal-live .mp-agenda-day:has(.mp-agenda-date > .is-today) { background: #eff2e9; }
+  .journal-live .mp-agenda-date > svg { display: none; }
+  .journal-app.journal-live .journal-agenda-add { width: 30px; min-height: 30px; }
+  .journal-live .mp-agenda .mp-entry { min-height: 34px; }
+  .journal-app.journal-live .mp-agenda .mp-check { width: 27px; min-height: 34px; }
+  .journal-app.journal-live .mp-agenda .mp-check > span { width: 16px; height: 16px; border-radius: 5px; }
+  .journal-live .mp-agenda .mp-entry-symbol { width: 27px; font-size: 18px; padding-top: 6px; }
+  .journal-live .mp-agenda .mp-entry-text { font-size: 13px; }
+  .journal-app.journal-live .mp-agenda .journal-entry-main .mp-entry-body { min-height: 26px; }
+  .journal-live .mp-agenda .mp-priority { padding: 7px 0; }
+  .journal-live .mp-agenda .mp-entry-note { padding-right: 6px; }
+  .journal-live .mp-agenda .mp-entry-note .mp-entry-symbol { width: 22px; padding-left: 6px; }
+  .journal-live .mp-agenda-day .mp-empty { padding: 4px 0; }
+  .journal-live .mp-agenda-day .mp-empty p { font-size: 12px; color: #9a9f8e; }
+
+  .journal-live .journal-month-layout { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; column-gap: 28px; align-items: start; margin-top: 10px; }
+  .journal-live .mp-month-grid { padding: 0; border-bottom: 0; }
+  .journal-live .mp-month-labels, .journal-live .mp-month-days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .journal-live .mp-month-labels { gap: 0; margin-bottom: 4px; text-align: left; }
+  .journal-live .mp-month-labels span { padding-left: 9px; }
+  .mp-month-labels b { display: none; }
+  .mp-month-labels em { display: inline; font-style: normal; }
+  .journal-live .mp-month-days { gap: 0; border-top: 1px solid var(--mp-line); border-left: 1px solid var(--mp-line); }
+  .journal-live .mp-month-days > * { border-right: 1px solid var(--mp-line); border-bottom: 1px solid var(--mp-line); }
+  .journal-app.journal-live .mp-month-days button { min-height: 7.25rem; align-items: stretch; justify-content: flex-start; gap: 3px; padding: 5px 7px 6px; border-radius: 0; text-align: left; }
+  .journal-live .mp-month-days i { display: none; }
+  .journal-month-num { align-self: flex-start; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 12px; line-height: 24px; text-align: center; font-weight: 500; }
+  .journal-app.journal-live .mp-month-days .is-today { background: #eff2e9; color: inherit; }
+  .journal-live .mp-month-days .is-today .journal-month-num { background: var(--mp-green); color: #fff; }
+  .journal-month-snippets { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .journal-month-snippet { display: block; overflow: hidden; color: var(--mp-ink); font-size: 11.5px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+  .journal-month-snippet b { display: inline-block; width: 1em; margin-right: 3px; color: #8a917e; font-weight: 400; text-align: center; }
+  .journal-month-snippet.is-priority { font-weight: 600; }
+  .journal-month-snippet.is-priority b { color: var(--mp-clay); }
+  .journal-month-snippet.is-done { color: #92978a; font-weight: 400; text-decoration: line-through; }
+  .journal-month-snippet.journal-month-more { color: var(--mp-muted); }
+  .journal-live .journal-month-side .mp-month-agenda { margin-top: 14px; }
+}
+
 @media (display-mode: standalone) {
   @supports (-webkit-touch-callout: none) {
     .journal-live .mp-topbar { padding-top: calc(12px + var(--safe-top) + min(var(--safe-top), 1.5rem)); }

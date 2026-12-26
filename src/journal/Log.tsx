@@ -1,19 +1,23 @@
 import { useState } from 'react'
 import {
   addDays, addMonths, addWeeks, isClosed, isoWeekKey, monthDays, monthKey,
-  weekDays, weekdayOf, type BujoEntry,
+  stripTags, weekDays, weekdayOf, type BujoEntry,
 } from '../db'
 import { parseDate } from '../dateUtils'
 import { formatDayLong, formatMonth, formatWeekRangeShort, formatWeekday } from '../format'
 import GhostRow from '../GhostRow'
 import { useEntriesForDate } from '../hooks'
 import { dayRoute, monthRoute, navigate, weekRoute } from '../router'
+import { compareEntries } from '../statusMeta'
 import EntryList, { EntrySection, type EntryActions } from './EntryList'
 import { DailyHabits } from './Habits'
 import Icon from './Icon'
 import { entryKind } from './model'
 
 export type Period = 'day' | 'week' | 'month'
+
+/** How many entries a day's cell of the month calendar names before it counts the rest */
+const MAX_SNIPPETS = 3
 
 interface Props extends EntryActions {
   date: string
@@ -34,6 +38,12 @@ export default function Log({ date, today, period, entries, carryCount, onCaptur
   const month = monthKey(date)
   const days = monthDays(month)
   const dayEntries = entries.filter(entry => entry.date === date)
+  const byDate = new Map<string, BujoEntry[]>()
+  if (period === 'month') for (const entry of entries) {
+    const list = byDate.get(entry.date)
+    if (list) list.push(entry)
+    else byDate.set(entry.date, [entry])
+  }
   const tasks = dayEntries.filter(entry => entryKind(entry) === 'task')
   const done = tasks.filter(entry => entry.status === 'completed')
   const matches = (entry: BujoEntry) => filter === 'all' || entryKind(entry) === filter
@@ -62,7 +72,8 @@ export default function Log({ date, today, period, entries, carryCount, onCaptur
         <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" /><circle cx="22" cy="22" r="19" pathLength="100" strokeDasharray={`${tasks.length ? done.length / tasks.length * 100 : 0} 100`} /></svg><span>{done.length}<small>/{tasks.length}</small></span>
       </div>}
     </section>
-    <div className="mp-period-switch" aria-label="Journal view">{(['day', 'week', 'month'] as const).map(value => <button key={value} aria-pressed={period === value} onClick={() => selectPeriod(value)}>{value[0].toUpperCase() + value.slice(1)}</button>)}</div>
+    <div className="journal-scale">
+    <div className="mp-period-switch" aria-label="Journal view">{(['day', 'week', 'month'] as const).map(value => <button key={value} aria-pressed={period === value} onClick={() => selectPeriod(value)}><Icon name={value} size={15} />{value[0].toUpperCase() + value.slice(1)}</button>)}</div>
     <div className="mp-date-tools">
       <button className="mp-icon-button" aria-label={`Previous ${period === 'month' ? 'month' : 'week'}`} onClick={() => shift(-1)}><Icon name="left" size={16} /></button>
       <span>{period === 'month' ? formatMonth(month) : formatWeekRangeShort(isoWeekKey(date), today)}</span>
@@ -70,17 +81,36 @@ export default function Log({ date, today, period, entries, carryCount, onCaptur
       <label className="journal-date-picker" title="Choose a date"><Icon name="calendar" size={17} /><input type="date" aria-label="Choose journal date" value={date} onChange={e => { if (e.target.value) navigate(dayRoute(e.target.value, today)) }} /></label>
       <button className="mp-icon-button" aria-label={`Next ${period === 'month' ? 'month' : 'week'}`} onClick={() => shift(1)}><Icon name="right" size={16} /></button>
     </div>
+    </div>
     {period !== 'month' && <div className="mp-week-strip" aria-label="Choose a day">{week.map(day => <button key={day} className={`${day === date ? 'is-selected' : ''}${day === today ? ' is-today' : ''}`}
       aria-label={formatDayLong(day, today)} aria-pressed={day === date} onClick={() => navigate(dayRoute(day, today))}>
       <span>{formatWeekday(day).slice(0, 1)}</span><strong>{Number(day.slice(8))}</strong><i className={entries.some(entry => entry.date === day && !isClosed(entry)) ? 'has-entries' : ''} />
     </button>)}</div>}
-    {period === 'month' && <div className="mp-month-grid">
-      <div className="mp-month-labels">{week.map(day => <span key={day}>{formatWeekday(day).slice(0, 1)}</span>)}</div>
-      <div className="mp-month-days">
-        {Array.from({ length: weekdayOf(days[0]) - 1 }, (_, i) => <span key={`blank-${i}`} />)}
-        {days.map(day => <button key={day} aria-label={formatDayLong(day, today)} className={day === today ? 'is-today' : ''} onClick={() => navigate(dayRoute(day, today))}>
-          {Number(day.slice(8))}<i className={entries.some(entry => entry.date === day) ? 'has-entries' : ''} />
-        </button>)}
+    {period === 'month' && <div className="journal-month-layout">
+      <div className="mp-month-grid">
+        <div className="mp-month-labels">{week.map(day => <span key={day}><b>{formatWeekday(day).slice(0, 1)}</b><em>{formatWeekday(day)}</em></span>)}</div>
+        <div className="mp-month-days">
+          {Array.from({ length: weekdayOf(days[0]) - 1 }, (_, i) => <span key={`blank-${i}`} />)}
+          {days.map(day => {
+            const items = (byDate.get(day) ?? []).toSorted(compareEntries)
+            return <button key={day} aria-label={`${formatDayLong(day, today)}, ${items.length} ${items.length === 1 ? 'entry' : 'entries'}`} className={day === today ? 'is-today' : ''} onClick={() => navigate(dayRoute(day, today))}>
+              <span className="journal-month-num">{Number(day.slice(8))}</span><i className={items.length ? 'has-entries' : ''} />
+              {/* A wide screen has room for the entries themselves. */}
+              {items.length > 0 && <span className="journal-month-snippets">
+                {items.slice(0, MAX_SNIPPETS).map(entry => <span key={entry._id} className={`journal-month-snippet${isClosed(entry) ? ' is-done' : ''}${entry.priority ? ' is-priority' : ''}`}>
+                  <b>{isClosed(entry) ? '×' : entryKind(entry) === 'event' ? '○' : entryKind(entry) === 'note' ? '–' : '•'}</b>{entry.time ? `${entry.time} ` : ''}{stripTags(entry.body) || entry.body}
+                </span>)}
+                {items.length > MAX_SNIPPETS && <span className="journal-month-snippet journal-month-more">+{items.length - MAX_SNIPPETS} more</span>}
+              </span>}
+            </button>
+          })}
+        </div>
+      </div>
+      <div className="journal-month-side">
+        {section('For this month', month, entries.filter(entry => entry.date === month))}
+        <section className="mp-month-agenda"><div className="mp-section-heading"><h2>On the horizon</h2></div>
+          <EntrySection entries={entries.filter(entry => days.includes(entry.date) || [...new Set(days.map(isoWeekKey))].includes(entry.date))} showDate {...actions} />
+        </section>
       </div>
     </div>}
     {period === 'day' && <>
@@ -97,15 +127,12 @@ export default function Log({ date, today, period, entries, carryCount, onCaptur
     {period === 'week' && <>
       {section('For this week', isoWeekKey(date), entries.filter(entry => entry.date === isoWeekKey(date)))}
       <section className="mp-agenda">{week.map(day => <section key={day} className="mp-agenda-day">
-        <button className="mp-agenda-date" onClick={() => navigate(dayRoute(day, today))}><span className={day === today ? 'is-today' : ''}>{Number(day.slice(8))}</span><strong>{formatWeekday(day)}{day === today && <small>TODAY</small>}</strong><Icon name="right" size={15} /></button>
+        <div className="journal-agenda-head">
+          <button className="mp-agenda-date" onClick={() => navigate(dayRoute(day, today))}><span className={day === today ? 'is-today' : ''}>{Number(day.slice(8))}</span><strong>{formatWeekday(day)}{day === today && <small>TODAY</small>}</strong><Icon name="right" size={15} /></button>
+          <button className="journal-agenda-add" aria-label={`Add an entry on ${formatDayLong(day, today)}`} onClick={() => onCapture(day)}><Icon name="plus" size={16} /></button>
+        </div>
         <EntrySection entries={entries.filter(entry => entry.date === day)} {...actions} empty="Nothing planned. Room to breathe." />
       </section>)}</section>
-    </>}
-    {period === 'month' && <>
-      {section('For this month', month, entries.filter(entry => entry.date === month))}
-      <section className="mp-month-agenda"><div className="mp-section-heading"><h2>On the horizon</h2></div>
-        <EntrySection entries={entries.filter(entry => days.includes(entry.date) || [...new Set(days.map(isoWeekKey))].includes(entry.date))} showDate {...actions} />
-      </section>
     </>}
   </>
 }

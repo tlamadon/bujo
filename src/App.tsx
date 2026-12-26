@@ -7,7 +7,9 @@ import {
   weekStart, type BujoEntry, type EntryChanges,
 } from './db'
 import { closeWithUndo, deleteWithUndo, rescheduleWithUndo } from './entryActions'
+import { parseDate } from './dateUtils'
 import { FamiliesContext } from './families'
+import { formatMonth, formatWeekRangeShort } from './format'
 import { useAllEntries, useTags } from './hooks'
 import {
   KEEPS_NO_HISTORY, dayRoute, defaultRoute, monthRoute, navigate, routeForDate,
@@ -74,6 +76,17 @@ export default function App() {
   const captureDate = route.view === 'weekly' ? route.week ?? isoWeekKey(today)
     : route.view === 'monthly' ? route.month ?? monthKey(today)
     : route.view === 'future' || route.view === 'tags' && route.tag ? UNSCHEDULED : date
+  // On a phone the page's title sits in the top bar, where the wordmark is on a wide screen.
+  const barTitle = tab === 'flow' ? route.view === 'future' ? 'Someday' : 'Coming up'
+    : tab === 'habits' ? 'Habits'
+    : route.view === 'tags' ? route.tag ? `#${route.tag}` : 'Collections'
+    : period === 'week' ? formatWeekRangeShort(isoWeekKey(date), today)
+    : period === 'month' ? formatMonth(monthKey(date))
+    : <>{parseDate(date).toLocaleDateString(undefined, { weekday: 'long' })}<span className="mp-heading-comma">,</span> {Number(date.slice(8))}</>
+  const barDetail = tab !== 'journal' ? null
+    : period === 'week' ? `Week ${Number(isoWeekKey(date).slice(6))}`
+    : period === 'day' ? parseDate(date).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
+    : null
   const carry = entries.filter(entry => entry.status === 'task' && carryForwardDate(entry.date, today) !== null)
   const visibleOverlay = overlay ?? (route.view === 'catchup' ? { kind: 'carry' as const } : null)
   const selected = visibleOverlay && 'entry' in visibleOverlay && visibleOverlay.entry
@@ -145,6 +158,10 @@ export default function App() {
       showToast('Entry reopened', { label: 'Undo', run: () => restoreSnapshot(snapshot) })
     }
   }
+  const goTab = (item: (typeof tabs)[number]) => navigate(
+    item.id === 'journal' && tab !== 'journal' ? lastJournal.current : item.id === 'flow' && tab !== 'flow' ? lastFlow.current : item.route,
+  )
+  const capture = () => openOverlay({ kind: 'entry', date: captureDate })
   const actions = {
     onOpen: openEntry,
     onTag: openTag,
@@ -172,31 +189,33 @@ export default function App() {
   }
 
   return <TodayContext.Provider value={today}><TagColorsContext.Provider value={colors}><FamiliesContext.Provider value={families}>
-    <div className="journal-app journal-live">
+    <div className="journal-app journal-live" data-view={tab === 'journal' ? period : tab}>
       <div className="mp-phone">
         <header className="mp-topbar">
-          <button className="mp-brand" aria-label="Go to today" onClick={() => navigate(dayRoute(today, today))}><span className="mp-brand-mark"><i /><i /><i /><i /></span>bujo<span className="mp-brand-period">.</span></button>
+          <button className="mp-brand" aria-label="Go to today" onClick={() => navigate(dayRoute(today, today))}><span className="mp-brand-mark"><i /><i /><i /><i /></span><span className="mp-brand-word">bujo<span className="mp-brand-period">.</span></span></button>
+          <h1 className="journal-bar-title"><span>{barTitle}</span>{barDetail && <small>{barDetail}</small>}</h1>
+          {/* From tablet width the views are chosen here; on a phone, in the bar at the bottom. */}
+          <nav className="journal-top-nav" aria-label="Main navigation">{tabs.map(item => <button key={item.id} aria-current={tab === item.id ? 'page' : undefined} onClick={() => goTab(item)}><Icon name={item.icon} size={18} />{item.label}</button>)}</nav>
           <div className="mp-topbar-right">
             <span className="mp-edition">a little, every day</span>
             <SyncIndicator updateAvailable={update.available} onAbout={() => setShowAbout(true)} />
             <button className="mp-icon-button" aria-label="Search entries" onClick={() => openOverlay({ kind: 'search' })}><Icon name="search" size={21} /></button>
             <button className="journal-help" aria-label="Keyboard shortcuts" onClick={() => setShowHelp(true)}>?</button>
+            <button className="journal-bar-add" onClick={capture}><Icon name="plus" size={18} />New entry</button>
           </div>
         </header>
         <main className="mp-scroll" ref={scroller} id="journal-main">
           {update.available && !updateSnoozed && <div className="update-banner" role="status"><span>A new version of BuJo is ready.</span><button className="update-banner-apply" onClick={update.apply} disabled={update.applying}>{update.applying ? 'Updating…' : 'Update'}</button><button className="update-banner-later" onClick={() => setUpdateSnoozed(true)}>Later</button></div>}
-          {allEntries === undefined ? <p className="journal-loading" role="status">Opening your journal…</p> : <>
+          {allEntries === undefined ? <p className="journal-loading" role="status">Opening your journal…</p> : <div className="journal-page">
             {tab === 'journal' && <Log key={`${period}:${date}`} date={date} today={today} period={period} entries={entries} carryCount={carry.length} onCapture={when => openOverlay({ kind: 'entry', date: when })} onCarry={() => openOverlay({ kind: 'carry' })} {...actions} />}
             {tab === 'flow' && <Flow entries={entries} today={today} someday={route.view === 'future'} {...actions} />}
             {tab === 'habits' && <Habits today={today} />}
             {route.view === 'tags' && <Collections key={route.tag} tag={route.tag} tags={tags ?? []} entries={entries} onBack={() => navigate({ view: 'tags', tag: null })} {...actions} />}
-          </>}
+          </div>}
         </main>
-        <div className="mp-capture-dock"><button className="mp-capture" onClick={() => openOverlay({ kind: 'entry', date: captureDate })}><Icon name="plus" size={20} />New entry</button></div>
-        <nav className="mp-bottom-nav" aria-label="Main navigation">{tabs.map(item => <button key={item.id} aria-current={tab === item.id ? 'page' : undefined} onClick={() => {
-          const next = item.id === 'journal' && tab !== 'journal' ? lastJournal.current : item.id === 'flow' && tab !== 'flow' ? lastFlow.current : item.route
-          navigate(next)
-        }}><span><Icon name={item.icon} size={22} /></span>{item.label}<i /></button>)}</nav>
+        <nav className="mp-bottom-nav" aria-label="Main navigation">{tabs.map(item => <button key={item.id} aria-current={tab === item.id ? 'page' : undefined} onClick={() => goTab(item)}><span><Icon name={item.icon} size={22} /></span>{item.label}<i /></button>)}
+          <button className="journal-nav-add" aria-label="New entry" onClick={capture}><Icon name="plus" size={22} /></button>
+        </nav>
         <Toaster />
       </div>
       {visibleOverlay?.kind === 'entry' && <EntrySheet key={selected ? idTail(selected._id) : visibleOverlay.date} entry={selected} today={today} defaultDate={visibleOverlay.date} defaultTag={route.view === 'tags' ? route.tag ?? undefined : undefined} tags={tags ?? []}

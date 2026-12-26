@@ -30,6 +30,8 @@ docker compose -f docker-compose.dev.yml down
 
 The app opens the live journal at `/`, using the existing local PouchDB database and CouchDB sync. Its four main views are Journal, Flow, Habits, and Collections. Day, Week, and Month are scales of the Journal; tasks assigned to a whole week or month have their own sections. Flow includes upcoming entries and Someday.
 
+The layout follows the width of the screen. On a phone the page's title is in the top bar and the views are in a tab bar at the bottom, with **+** for a new entry. From tablet width (768px) the views move into the top bar and whatever opens over the page docks to the right as a side panel. On a desktop (1024px and up) the week is seven columns, each with its own **+**, and the month is a calendar that names each day's entries, with the month's tasks beside it.
+
 Use **New entry** to capture a task, note, or event. Dates and times in the text are recognized, or can be kept as literal text. Collections accept any `#tag`, including several on one entry. Tap an entry to edit or reschedule it; **Subtasks & more** opens its full metadata, relationships, and history. Completion, deletion, editing, and rescheduling offer Undo. Habit checks and schedule changes use the same storage as before.
 
 Keyboard shortcuts: `1`–`4` switch the main views; `D`, `W`, `M` select the calendar scale; `N` captures an entry; `T` returns to today; arrows change the period; `?` opens help. Existing hash links such as `#/daily/2026-12-24`, `#/weekly/2026-W52`, and `#/tags/work` continue to work. Habits has its own `#/habits` link.
