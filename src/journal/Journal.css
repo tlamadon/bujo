@@ -378,7 +378,8 @@ body:has(.journal-app) {
 
 .journal-app.journal-live { display: block; padding: 0; min-height: 100dvh; background: #f0f1e9; }
 .journal-live .mp-phone { width: 100%; max-width: 760px; height: 100dvh; min-height: 0; border: 0; border-radius: 0; box-shadow: none; margin: 0 auto; }
-.journal-live .mp-scroll { padding-bottom: 105px; scroll-padding-bottom: 90px; }
+/* The page scrolls up and down only: nothing wider than the screen can pull it sideways. */
+.journal-live .mp-scroll { padding-bottom: 105px; scroll-padding-bottom: 90px; overflow-x: hidden; overscroll-behavior-x: none; }
 .journal-live .mp-topbar-right { gap: 4px; }
 .journal-live .mp-edition { display: none; }
 .journal-live .mp-page-heading h1 { white-space: normal; overflow-wrap: anywhere; }
@@ -442,8 +443,12 @@ body:has(.journal-app) {
 .journal-muted { color: #747e66; font-family: var(--mp-serif); font-size: 13px; font-style: italic; }
 .journal-loading { padding: 40px 0; color: #68755e; font-family: var(--mp-serif); font-size: 18px; }
 .journal-live .journal-empty-action { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; margin: 12px auto 0; font-size: 12px; color: #3e5948; text-decoration: underline; }
-.journal-date-picker { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 44px; cursor: pointer; }
-.journal-date-picker input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+/* The date field is laid invisibly over the calendar icon. iOS gives a date
+   field a width of its own, far wider than the icon, whatever width it is
+   asked for; unclipped, that made the page wider than the screen, and the
+   whole page could be dragged sideways. So the icon clips it. */
+.journal-date-picker { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 44px; overflow: hidden; cursor: pointer; }
+.journal-date-picker input { position: absolute; inset: 0; width: 100%; min-width: 0; max-width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .journal-date-picker:focus-within { outline: 2px solid #a6664c; outline-offset: 0; border-radius: 7px; }
 .journal-live .sheet, .journal-live .modal { border-radius: 20px 20px 0 0; }
 .journal-live .sheet-header h2 { font-family: var(--mp-serif); font-weight: 400; font-size: 26px; }
@@ -492,6 +497,10 @@ body:has(.journal-app) {
 .journal-live .journal-entry-meta { flex: 0 1 auto; max-width: 100%; }
 .journal-live .mp-entry-symbol { width: 32px; padding-left: 4px; padding-top: 5px; }
 .journal-live .mp-priority { padding: 9px 2px; margin-top: 0; }
+/* A recurring task: the mark of what repeats and, from two in a row, how long its run is */
+.journal-live .journal-entry-meta .journal-streak { gap: 3px; color: #7f8a70; font-variant-numeric: tabular-nums; }
+.journal-live .journal-entry-meta .journal-streak:hover { color: var(--mp-green); text-decoration: none; }
+.journal-live .journal-streak > span { font-weight: 600; }
 
 .journal-live .mp-entry-note { margin: 4px 0; min-height: 38px; padding-right: 10px; }
 .journal-app.journal-live .mp-entry-note .mp-entry-body { min-height: 30px; }
@@ -535,7 +544,11 @@ body:has(.journal-app) {
 /* Flow, habits, collections */
 .journal-live .mp-period-switch.mp-two-options { margin-bottom: 4px; max-width: 420px; }
 .journal-live .mp-flow-intro { display: none; }
-.journal-live .mp-flow-section { margin: 8px 0; }
+.journal-live .mp-flow-section { margin: 8px 0 14px; }
+.journal-flow-group { margin-bottom: 4px; }
+.journal-app .journal-flow-date { display: block; min-height: 26px; padding: 6px 0 0 12px; color: var(--mp-muted); font-size: 10px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; }
+.journal-app .journal-flow-date:not(:disabled):hover { color: var(--mp-green); text-decoration: underline; }
+.journal-flow-empty { padding: 2px 0 4px 12px; color: #8b917f; font-family: var(--mp-serif); font-size: 13px; font-style: italic; }
 .journal-live .mp-flow-heading { margin-bottom: 0; min-height: 30px; }
 .journal-live .mp-habit-summary { padding: 10px 14px; margin-bottom: 6px; }
 .journal-live .mp-habit-summary strong { font-size: 22px; }
@@ -584,7 +597,7 @@ body:has(.journal-app) {
   .journal-live .mp-week-strip { gap: 3px; }
 
   /* The tab bar, with "new entry" at its end */
-  .journal-live .mp-bottom-nav { grid-template-columns: repeat(4, 1fr) auto; align-items: center; min-height: 54px; padding: 3px 10px calc(2px + env(safe-area-inset-bottom)) 6px; }
+  .journal-live .mp-bottom-nav { grid-template-columns: repeat(3, 1fr) auto; align-items: center; min-height: 54px; padding: 3px 10px calc(2px + env(safe-area-inset-bottom)) 6px; }
   .journal-app.journal-live .mp-bottom-nav button { min-height: 48px; gap: 1px; }
   .journal-live .mp-bottom-nav button > span { width: 38px; height: 25px; }
   .journal-live .mp-bottom-nav i { display: none; }

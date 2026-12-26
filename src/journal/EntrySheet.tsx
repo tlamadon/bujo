@@ -1,12 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react'
 import {
-  UNSCHEDULED, dateKind, isClosed, isoWeekKey, monthKey, parseQuickEntry, stripTags,
+  UNSCHEDULED, dateKind, isClosed, isoWeekKey, monthKey, parseQuickEntry, stripTags, weekdayOf,
   type BujoEntry, type TagDoc,
 } from '../db'
 import { formatDateValue } from '../format'
 import Icon from './Icon'
 import Sheet from './Sheet'
-import { bodyWithCollections, entryKind, quickDates, type EntryDraft, type EntryKind } from './model'
+import { bodyWithCollections, entryKind, quickDates, repeatDays, type EntryDraft, type EntryKind, type Repeat } from './model'
 
 interface Props {
   entry?: BujoEntry
@@ -22,6 +22,8 @@ interface Props {
   onDelete: (entry: BujoEntry) => Promise<void>
 }
 
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
 const kinds: { id: EntryKind; label: string; symbol: string }[] = [
   { id: 'task', label: 'Task', symbol: '•' },
   { id: 'event', label: 'Event', symbol: '○' },
@@ -36,6 +38,7 @@ export default function EntrySheet({ entry, today, defaultDate, defaultTag, tags
   const [collections, setCollections] = useState((entry?.tags ?? (defaultTag ? [defaultTag] : [])).map(tag => `#${tag}`).join(' '))
   const [priority, setPriority] = useState(!!entry?.priority)
   const [literal, setLiteral] = useState(!!entry)
+  const [repeat, setRepeat] = useState<Repeat>('none')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const saving = useRef(false)
@@ -44,6 +47,9 @@ export default function EntrySheet({ entry, today, defaultDate, defaultTag, tags
   const resolvedDate = parsed.date ?? date
   const resolvedKind = parsed.time ? 'event' : kind
   const grain = dateKind(date) ?? 'day'
+  // Only a new task on a day can be made to repeat: it is then kept as a recurring task, ticked day by day.
+  const canRepeat = !entry && resolvedKind === 'task' && dateKind(resolvedDate) === 'day'
+  const repeats = canRepeat ? repeatDays(repeat, resolvedDate) : undefined
   const run = async (action: () => Promise<void>) => {
     if (saving.current) return
     saving.current = true
@@ -55,9 +61,10 @@ export default function EntrySheet({ entry, today, defaultDate, defaultTag, tags
   }
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const body = bodyWithCollections(parsed.body, collections)
+    // A recurring task has no collections or priority of its own: only its words and its days.
+    const body = repeats ? parsed.body.trim() : bodyWithCollections(parsed.body, collections)
     if (!body) return
-    run(() => onSave({ body, date: resolvedDate, kind: resolvedKind, time: parsed.time ?? time, priority }, entry))
+    run(() => onSave({ body, date: resolvedDate, kind: resolvedKind, time: parsed.time ?? time, priority, ...(repeats ? { repeat: repeats } : {}) }, entry))
   }
   const pickDate = (value: string) => { setDate(value); setLiteral(true) }
 
@@ -78,9 +85,15 @@ export default function EntrySheet({ entry, today, defaultDate, defaultTag, tags
             {grain !== 'unscheduled' && <input aria-label="Entry date" type={grain === 'day' ? 'date' : grain} value={date} required onChange={e => pickDate(e.target.value)} />}
           </label>
           {resolvedKind === 'event' && <label><span><Icon name="clock" size={17} />Time</span><input aria-label="Event time" type="time" value={parsed.time ?? time} disabled={!!entry && isClosed(entry)} onChange={e => { setTime(e.target.value); setLiteral(true) }} /></label>}
-          <label><span><Icon name="tag" size={17} />Collections</span><input aria-label="Collections" placeholder="#work #personal" value={collections} list="journal-tags" onChange={e => setCollections(e.target.value)} /></label>
+          {canRepeat && <label><span><Icon name="repeat" size={17} />Repeat</span>
+            <select aria-label="Repeat" value={repeat} onChange={e => setRepeat(e.target.value as Repeat)}>
+              <option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekends">Weekends</option>
+              <option value="weekly">Every {WEEKDAYS[weekdayOf(resolvedDate) - 1]}</option>
+            </select>
+          </label>}
+          {!repeats && <label><span><Icon name="tag" size={17} />Collections</span><input aria-label="Collections" placeholder="#work #personal" value={collections} list="journal-tags" onChange={e => setCollections(e.target.value)} /></label>}
           <datalist id="journal-tags">{tags.map(tag => <option key={tag.name} value={`#${tag.name}`} />)}</datalist>
-          <label className="mp-priority-field"><span><Icon name="star" size={17} />Make it a priority</span><input type="checkbox" checked={priority} onChange={e => setPriority(e.target.checked)} /></label>
+          {!repeats && <label className="mp-priority-field"><span><Icon name="star" size={17} />Make it a priority</span><input type="checkbox" checked={priority} onChange={e => setPriority(e.target.checked)} /></label>}
         </div>
         {error && <p className="journal-form-error" role="alert">{error}</p>}
         <button className="mp-primary" type="submit" disabled={!bodyWithCollections(parsed.body, collections) || busy}>{busy ? 'Saving…' : entry ? 'Save changes' : 'Add to journal'}<Icon name="arrow" size={18} /></button>

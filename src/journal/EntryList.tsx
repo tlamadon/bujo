@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import { isClosed, stripTags, type BujoEntry } from '../db'
 import { FamiliesContext } from '../families'
 import { formatDateCompact } from '../format'
@@ -61,11 +61,16 @@ export default function EntryList({ entries, showDate, empty = 'A little room fo
   return <ul className="mp-entries">{entries.toSorted(compareEntries).map(entry => <Row key={entry._id} entry={entry} showDate={showDate} {...actions} />)}</ul>
 }
 
-export function EntrySection({ entries, ...props }: EntryActions & { entries: BujoEntry[]; showDate?: boolean; empty?: string }) {
+export function EntrySection({ entries, after, ...props }: EntryActions & {
+  entries: BujoEntry[]; showDate?: boolean; empty?: string
+  /** More open rows, of another kind, that belong before what is done: with them, an empty list says nothing */
+  after?: ReactNode
+}) {
   const open = entries.filter(entry => !isClosed(entry))
   const closed = entries.filter(isClosed)
   return <>
-    <EntryList entries={open} {...props} />
+    {(open.length > 0 || !after) && <EntryList entries={open} {...props} />}
+    {after}
     {closed.length > 0 && <details className="mp-completed journal-completed">
       <summary><Icon name="check" size={15} />{closed.length} completed or dropped<Icon name="down" size={14} /></summary>
       <EntryList entries={closed} {...props} />

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Close } from './Icons'
 
 const SHORTCUTS: [keys: string[], what: string][] = [
-  [['1', '2', '3', '4'], 'Journal, Flow, Habits, Collections'],
+  [['1', '2', '3'], 'Journal, Flow, Collections'],
   [['←', '→'], 'Previous / next day, week or month'],
   [['T'], 'Back to today'],
   [['N'], 'New entry (Esc closes the sheet)'],

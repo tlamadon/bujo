@@ -29,7 +29,7 @@ function HabitEditor({ habit, onError }: { habit: HabitDoc; onError: (err: unkno
       <input
         type="text"
         value={body}
-        aria-label="Habit"
+        aria-label="Recurring task"
         onChange={(e) => setBody(e.target.value)}
         onBlur={saveBody}
         onKeyDown={(e) => {
@@ -111,7 +111,7 @@ export default function HabitsDialog({ onClose }: { onClose: () => void }) {
     >
       <div className="sheet-content">
         <header className="sheet-header">
-          <h2 id="habits-title">Habits</h2>
+          <h2 id="habits-title">Recurring tasks</h2>
           <button type="button" className="icon-btn icon-btn-plain" onClick={onClose} aria-label="Close">
             <Close />
           </button>
@@ -130,13 +130,13 @@ export default function HabitsDialog({ onClose }: { onClose: () => void }) {
 
         {adding ? (
           <QuickAdd
-            placeholder="New habit…"
+            placeholder="New recurring task…"
             onAdd={(body) => addHabit(body, { start: today })}
             onDone={() => setAdding(false)}
           />
         ) : (
           <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
-            Add a habit
+            Add a recurring task
           </button>
         )}
 

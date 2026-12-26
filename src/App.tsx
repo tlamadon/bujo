@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import About from './About'
 import { useAppUpdate } from './appUpdate'
 import {
-  UNSCHEDULED, addEntry, carryForwardDate, familyIndex, idTail, isClosed,
+  UNSCHEDULED, addEntry, addHabit, carryForwardDate, describeHabitDays, familyIndex, idTail, isClosed,
   isoWeekKey, monthKey, reopenEntry, rescheduleEntry, updateEntry, upgradeStoredEntries,
   weekStart, type BujoEntry, type EntryChanges,
 } from './db'
@@ -45,7 +45,6 @@ type Overlay =
 const tabs: { id: Tab; label: string; icon: IconName; route: Route }[] = [
   { id: 'journal', label: 'Journal', icon: 'journal', route: { view: 'daily', date: null } },
   { id: 'flow', label: 'Flow', icon: 'flow', route: { view: 'flow' } },
-  { id: 'habits', label: 'Habits', icon: 'habit', route: { view: 'habits' } },
   { id: 'collections', label: 'Collections', icon: 'collection', route: { view: 'tags', tag: null } },
 ]
 
@@ -78,7 +77,7 @@ export default function App() {
     : route.view === 'future' || route.view === 'tags' && route.tag ? UNSCHEDULED : date
   // On a phone the page's title sits in the top bar, where the wordmark is on a wide screen.
   const barTitle = tab === 'flow' ? route.view === 'future' ? 'Someday' : 'Coming up'
-    : tab === 'habits' ? 'Habits'
+    : tab === 'habits' ? 'Recurring tasks'
     : route.view === 'tags' ? route.tag ? `#${route.tag}` : 'Collections'
     : period === 'week' ? formatWeekRangeShort(isoWeekKey(date), today)
     : period === 'month' ? formatMonth(monthKey(date))
@@ -181,6 +180,10 @@ export default function App() {
       saved = Object.keys(changes).length ? await updateEntry(entry, changes) : entry
       if (draft.date !== entry.date) saved = await rescheduleEntry(saved, draft.date)
       showToast('Changes saved', { label: 'Undo', run: () => restoreSnapshot(snapshot) })
+    } else if (draft.repeat) {
+      // What is to be done again and again is kept once, and ticked day by day
+      const habit = await addHabit(draft.body, { start: draft.date, days: draft.repeat })
+      showToast(`Added, repeating ${describeHabitDays(habit.days).toLowerCase()}`, { label: 'Show', run: () => navigate(routeForDate(draft.date, today)) })
     } else {
       saved = await addEntry(draft.date, draft.kind, draft.body, { priority: draft.priority, ...(draft.kind === 'event' && draft.time ? { time: draft.time } : {}) })
       showToast('Added to your journal', { label: 'Show', run: () => navigate(routeForDate(saved.date, today)) })
